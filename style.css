@@ -23,15 +23,14 @@ html, body {
 #loadingFill {
   position: absolute;
 
-  /* मूळ पट्टीच्या आतील मोजमाप */
-  left: 9.5%;
-  top: 85.4%;
+  left: 10.5%;
+  top: 88.3%;
 
   width: 0%;
-  max-width: 81%;
-  height: 2.5%;
+  height: 2%;
 
   border-radius: 30px;
+  overflow: hidden;
 
   background: linear-gradient(
     90deg,
@@ -40,3 +39,5 @@ html, body {
     #fff000
   );
 }
+
+
