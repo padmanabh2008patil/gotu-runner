@@ -26,23 +26,23 @@ const loadingTimer = setInterval(() => {
 
 const lockPositions = {
   village: {
-    x: "14%",
-    y: "31%"
+    x: "17%",
+    y: "26%"
   },
 
   city: {
-    x: "48%",
-    y: "43%"
+    x: "61%",
+    y: "42%"
   },
 
   forest: {
-    x: "13%",
-    y: "56%"
+    x: "15%",
+    y: "57%"
   },
 
   mountains: {
-    x: "48%",
-    y: "70%"
+    x: "61%",
+    y: "76%"
   }
 };
 
