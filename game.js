@@ -31,8 +31,8 @@ const lockPositions = {
   },
 
   city: {
-    x: "58%",
-    y: "40%"
+    x: "55%",
+    y: "42%"
   },
 
   forest: {
@@ -41,7 +41,7 @@ const lockPositions = {
   },
 
   mountains: {
-    x: "58%",
+    x: "55%",
     y: "72%"
   }
 };
