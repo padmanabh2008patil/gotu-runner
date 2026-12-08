@@ -53,8 +53,8 @@ html, body {
 
 .world-lock {
   position: absolute;
-  width: clamp(52px, 10vw, 72px);
-  height: clamp(65px, 12vw, 85px);
+  width: 76px;
+  height: 96px;
   z-index: 10;
   transform: translate(-50%, -50%);
 }
@@ -62,39 +62,40 @@ html, body {
 /* LOCK POSITIONS */
 
 .village-lock {
-  left: 17%;
-  top: 24%;
+  left: 17.5%;
+  top: 25%;
 }
 
 .city-lock {
-  left: 53%;
-  top: 38%;
+  left: 61%;
+  top: 42%;
 }
 
 .forest-lock {
-  left: 16.5%;
-  top: 54%;
+  left: 16%;
+  top: 57%;
 }
 
 .mountains-lock {
-  left: 53%;
-  top: 74%;
+  left: 61%;
+  top: 75%;
 }
 
-/* LOCK SHACKLE */
+/* SHACKLE */
 
 .lock-shackle {
   position: absolute;
-  width: 60%;
+  width: 58%;
   height: 48%;
-  left: 20%;
+  left: 21%;
   top: 0;
-  border: 6px solid #999;
+  border: 7px solid #999;
   border-bottom: 0;
-  border-radius: 25px 25px 0 0;
+  border-radius: 30px 30px 0 0;
+  filter: drop-shadow(1px 2px 2px #555);
 }
 
-/* LOCK BODY */
+/* BODY */
 
 .lock-body {
   position: absolute;
@@ -105,12 +106,14 @@ html, body {
   border-radius: 12px;
   background: linear-gradient(
     135deg,
-    #eeeeee,
-    #aaaaaa,
-    #666666
+    #ffffff,
+    #c8c8c8,
+    #777777
   );
-  border: 2px solid #777;
-  box-shadow: 0 4px 7px #0008;
+  border: 3px solid #888;
+  box-shadow:
+    inset 2px 2px 4px #ffffff,
+    2px 5px 8px #0008;
 }
 
 /* KEYHOLE */
@@ -119,21 +122,21 @@ html, body {
   position: absolute;
   left: 50%;
   top: 28%;
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: #292929;
+  background: #222;
 }
 
 .lock-body span::after {
   content: "";
   position: absolute;
-  width: 6px;
-  height: 15px;
-  background: #292929;
+  width: 7px;
+  height: 17px;
+  background: #222;
   left: 3px;
-  top: 8px;
+  top: 9px;
   border-radius: 2px;
 }
 
@@ -142,28 +145,28 @@ html, body {
 .gold-lock .lock-body {
   background: linear-gradient(
     135deg,
-    #fff2a0,
-    #ffc400,
-    #d88900
+    #fff5b0,
+    #ffc000,
+    #d98a00
   );
-  border-color: #c58a00;
+  border-color: #bd8000;
 }
 
 .gold-lock .lock-shackle {
-  border-color: #e8ad18;
-  transform: rotate(-40deg);
+  border-color: #f2b51d;
+  transform: rotate(-38deg);
   transform-origin: bottom right;
-  left: 5%;
-  top: -8%;
+  left: 0;
+  top: -10%;
 }
 
-/* GREY LOCKS */
+/* GREY LOCK */
 
 .grey-lock .lock-body {
   background: linear-gradient(
     135deg,
-    #eeeeee,
-    #aaaaaa,
+    #ffffff,
+    #c5c5c5,
     #777777
   );
 }
@@ -172,4 +175,5 @@ html, body {
   border-color: #999999;
 }
 
-  
+
+    
