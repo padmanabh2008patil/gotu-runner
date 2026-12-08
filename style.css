@@ -56,25 +56,27 @@ html, body {
   transform: translate(-50%, -50%);
 }
 
+
 .village-lock {
-  left: 17%;
-  top: 24%;
+  left: var(--village-x);
+  top: var(--village-y);
 }
 
 .city-lock {
-  left: 60%;
-  top: 40%;
+  left: var(--city-x);
+  top: var(--city-y);
 }
 
 .forest-lock {
-  left: 13%;
-  top: 55%;
+  left: var(--forest-x);
+  top: var(--forest-y);
 }
 
 .mountains-lock {
-  left: 60%;
-  top: 73%;
+  left: var(--mountains-x);
+  top: var(--mountains-y);
 }
+
 
 
 
