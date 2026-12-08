@@ -24,8 +24,8 @@ const loadingTimer = setInterval(() => {
 
 // WORLD LOCK POSITION CONTROL
 const lockPositions = {
-  village:   { x: "14%", y: "26%" },
-  city:      { x: "55%", y: "42%" },
+  village:   { x: "17%", y: "27%" },
+  city:      { x: "55%", y: "41%" },
   forest:    { x: "15%", y: "58%" },
   mountains: { x: "55%", y: "75%" }
 };
