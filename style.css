@@ -48,38 +48,36 @@ html, body {
   display: none;
 }
 
-
-/* WORLD LOCK DESIGN */
-
 .world-lock {
   position: absolute;
-  width: 76px;
-  height: 96px;
+  width: 90px;
+  height: 110px;
   z-index: 10;
   transform: translate(-50%, -50%);
 }
 
-/* LOCK POSITIONS */
-
 .village-lock {
-  left: 17.5%;
-  top: 25%;
+  left: 17%;
+  top: 24%;
 }
 
 .city-lock {
-  left: 61%;
-  top: 42%;
+  left: 60%;
+  top: 40%;
 }
 
 .forest-lock {
-  left: 16%;
-  top: 57%;
+  left: 13%;
+  top: 55%;
 }
 
 .mountains-lock {
-  left: 61%;
-  top: 75%;
+  left: 60%;
+  top: 73%;
 }
+
+
+
 
 /* SHACKLE */
 
