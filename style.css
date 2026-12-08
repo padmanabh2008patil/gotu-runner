@@ -47,3 +47,122 @@ html, body {
   background-repeat: no-repeat;
   display: none;
 }
+
+/* WORLD LOCK DESIGN */
+
+.world-lock {
+  position: absolute;
+  width: clamp(34px, 7vw, 52px);
+  height: 55px;
+  z-index: 10;
+  transform: translate(-50%, -50%);
+}
+
+.village-lock {
+  left: 34%;
+  top: 32%;
+}
+
+.city-lock {
+  left: 71%;
+  top: 47%;
+}
+
+.forest-lock {
+  left: 32%;
+  top: 68%;
+}
+
+.mountains-lock {
+  left: 73%;
+  top: 85%;
+}
+
+/* LOCK SHACKLE */
+
+.lock-shackle {
+  position: absolute;
+  width: 58%;
+  height: 48%;
+  left: 21%;
+  top: 0;
+  border: 5px solid #888;
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+}
+
+/* LOCK BODY */
+
+.lock-body {
+  position: absolute;
+  bottom: 0;
+  left: 8%;
+  width: 84%;
+  height: 65%;
+  border-radius: 9px;
+  background: linear-gradient(
+    135deg,
+    #eeeeee,
+    #999999,
+    #666666
+  );
+  border: 2px solid #777;
+  box-shadow: 0 3px 7px #0008;
+}
+
+/* KEYHOLE */
+
+.lock-body span {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  width: 10px;
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #292929;
+}
+
+.lock-body span::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 13px;
+  background: #292929;
+  left: 2.5px;
+  top: 7px;
+  border-radius: 2px;
+}
+
+/* GOLDEN OPEN LOCK */
+
+.gold-lock .lock-body {
+  background: linear-gradient(
+    135deg,
+    #fff2a0,
+    #ffc400,
+    #d88900
+  );
+  border-color: #c58a00;
+}
+
+.gold-lock .lock-shackle {
+  border-color: #e8ad18;
+  transform: rotate(-35deg) translate(-5px, -7px);
+  transform-origin: bottom right;
+}
+
+/* GREY LOCK */
+
+.grey-lock .lock-body {
+  background: linear-gradient(
+    135deg,
+    #eeeeee,
+    #aaaaaa,
+    #777777
+  );
+}
+
+.grey-lock .lock-shackle {
+  border-color: #999999;
+}
