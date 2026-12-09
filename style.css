@@ -186,18 +186,41 @@ html, body {
   background: transparent;
   border: none;
   outline: none;
-
   border-radius: 50%;
-  -webkit-appearance: none;
+
   appearance: none;
+  -webkit-appearance: none;
   -webkit-tap-highlight-color: transparent;
 
-  z-index: 5;
+  z-index: 11;
   cursor: pointer;
 }
 
-.world-hit:focus,
-.world-hit:active {
-  background: transparent;
-  outline: none;
+/* VILLAGE */
+.village-hit {
+  left: 34%;
+  top: 31%;
+}
+
+/* CITY */
+.city-hit {
+  left: 71%;
+  top: 46%;
+}
+
+/* FOREST */
+.forest-hit {
+  left: 34%;
+  top: 63%;
+}
+
+/* MOUNTAINS */
+.mountains-hit {
+  left: 71%;
+  top: 81%;
+}
+
+/* LOCKS SHOULD NOT BLOCK TOUCH */
+.world-lock {
+  pointer-events: none;
 }
