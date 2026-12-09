@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Adventure Running - Levels</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #160b05;
+    }
+
+    #levelScreen {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background-position: center;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+    }
+
+    /* BACK BUTTON */
+
+    #backButton {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+
+      width: 62px;
+      height: 42px;
+
+      background: linear-gradient(
+        180deg,
+        #ffb000,
+        #ff6900
+      );
+
+      border: 3px solid #713000;
+      border-radius: 13px;
+
+      color: #251000;
+      font-size: 32px;
+      font-weight: bold;
+      line-height: 32px;
+
+      box-shadow: 0 3px 5px #0008;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      z-index: 10;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #backButton:active {
+      transform: scale(0.95);
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <div id="levelScreen">
+
+    <button id="backButton"
+      onclick="goBack()">
+      ←
+    </button>
+
+  </div>
+
+  <script>
+
+    const params = new URLSearchParams(
+      window.location.search
+    );
+
+    const world = params.get("world");
+
+    const worldImages = {
+      village: "village-levels.png",
+      city: "city-levels.png",
+      forest: "forest-levels.png",
+      mountains: "mountains-levels.png"
+    };
+
+    const levelScreen =
+      document.getElementById("levelScreen");
+
+    if (worldImages[world]) {
+      levelScreen.style.backgroundImage =
+        `url("${worldImages[world]}")`;
+    }
+
+    function goBack() {
+      window.location.href = "index.html";
+    }
+
+  </script>
+
+</body>
+</html>
