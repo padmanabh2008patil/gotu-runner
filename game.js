@@ -45,5 +45,5 @@ root.style.setProperty("--forest-y", lockPositions.forest.y);
 root.style.setProperty("--mountains-x", lockPositions.mountains.x);
 root.style.setProperty("--mountains-y", lockPositions.mountains.y);
 function openWorld(world) {
-  alert(world + " clicked!");
+  window.location.href = "levels.html?world=" + world;
 }
