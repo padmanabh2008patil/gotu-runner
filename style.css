@@ -174,6 +174,42 @@ html, body {
 .grey-lock .lock-shackle {
   border-color: #999999;
 }
+/* TRANSPARENT WORLD BUTTONS */
 
+.world-hit {
+  position: absolute;
+  width: 38%;
+  height: 21%;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  border: none;
+  outline: none;
+  z-index: 5;
+  cursor: pointer;
+}
+
+.village-hit {
+  left: 34%;
+  top: 31%;
+}
+
+.city-hit {
+  left: 71%;
+  top: 46%;
+}
+
+.forest-hit {
+  left: 34%;
+  top: 63%;
+}
+
+.mountains-hit {
+  left: 71%;
+  top: 81%;
+}
+
+.world-lock {
+  pointer-events: none;
+}
 
     
