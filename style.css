@@ -180,36 +180,24 @@ html, body {
   position: absolute;
   width: 38%;
   height: 21%;
+
   transform: translate(-50%, -50%);
+
   background: transparent;
   border: none;
   outline: none;
+
+  border-radius: 50%;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+
   z-index: 5;
   cursor: pointer;
 }
 
-.village-hit {
-  left: 34%;
-  top: 31%;
+.world-hit:focus,
+.world-hit:active {
+  background: transparent;
+  outline: none;
 }
-
-.city-hit {
-  left: 71%;
-  top: 46%;
-}
-
-.forest-hit {
-  left: 34%;
-  top: 63%;
-}
-
-.mountains-hit {
-  left: 71%;
-  top: 81%;
-}
-
-.world-lock {
-  pointer-events: none;
-}
-
-    
