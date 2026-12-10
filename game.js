@@ -3,24 +3,35 @@ const loadingScreen = document.getElementById("loadingScreen");
 const loadingFill = document.getElementById("loadingFill");
 const worldScreen = document.getElementById("worldScreen");
 
-let progress = 0;
+const params = new URLSearchParams(window.location.search);
 
-const loadingTimer = setInterval(() => {
+if (params.get("skipLoading") === "1") {
 
-  progress++;
+  loadingScreen.style.display = "none";
+  worldScreen.style.display = "block";
 
-  loadingFill.style.width = (progress * 0.79) + "%";
+} else {
 
-  if (progress >= 100) {
-    clearInterval(loadingTimer);
+  let progress = 0;
 
-    loadingScreen.style.display = "none";
-    worldScreen.style.display = "block";
+  const loadingTimer = setInterval(() => {
 
-    console.log("Loading Complete!");
-  }
+    progress++;
 
-}, 40);
+    loadingFill.style.width = (progress * 0.79) + "%";
+
+    if (progress >= 100) {
+      clearInterval(loadingTimer);
+
+      loadingScreen.style.display = "none";
+      worldScreen.style.display = "block";
+
+      console.log("Loading Complete!");
+    }
+
+  }, 40);
+
+}
 
 // WORLD LOCK POSITION CONTROL
 const lockPositions = {
