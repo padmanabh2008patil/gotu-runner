@@ -1,0 +1,76 @@
+const levelButtonPositions = {
+
+  village: [
+    [49.8, 31.6], [62.7, 35.9],
+    [46.5, 41.4], [64.2, 45.6],
+    [44.0, 50.5], [67.7, 55.3],
+    [46.3, 61.5], [68.0, 67.1],
+    [44.2, 76.0], [59.0, 86.1]
+  ],
+
+  city: [
+    [45.3, 39.3], [61.7, 42.2],
+    [45.1, 46.4], [63.4, 50.5],
+    [42.9, 55.2], [67.9, 60.4],
+    [42.8, 67.1], [68.1, 73.0],
+    [44.2, 79.3], [59.4, 87.4]
+  ],
+
+  forest: [
+    [50.3, 51.4], [61.9, 54.5],
+    [48.6, 58.1], [63.4, 61.8],
+    [51.3, 65.6], [67.1, 69.6],
+    [53.4, 74.2], [68.4, 78.5],
+    [54.6, 82.7], [66.0, 87.4]
+  ],
+
+  mountains: [
+    [46.3, 51.4], [59.0, 55.4],
+    [46.5, 60.1], [63.7, 64.2],
+    [49.0, 68.6], [65.7, 72.3],
+    [50.3, 76.5], [67.0, 80.9],
+    [50.7, 85.5], [67.6, 90.6]
+  ]
+
+};const currentWorld = new URLSearchParams(
+  window.location.search
+).get("world");
+
+const levelContainer = document.getElementById("levelScreen");
+
+if (levelButtonPositions[currentWorld] && levelContainer) {
+
+  levelButtonPositions[currentWorld].forEach((position, index) => {
+
+    const button = document.createElement("button");
+
+    button.className = "level-hit";
+
+    button.style.left = position[0] + "%";
+    button.style.top = position[1] + "%";
+
+    button.style.width = "21%";
+    button.style.height = "6.5%";
+
+    button.style.position = "absolute";
+    button.style.transform = "translate(-50%, -50%)";
+    button.style.background = "transparent";
+    button.style.border = "none";
+    button.style.borderRadius = "50%";
+    button.style.zIndex = "5";
+    button.style.cursor = "pointer";
+    button.style.padding = "0";
+
+    button.setAttribute("aria-label", "Level " + (index + 1));
+
+    button.onclick = function() {
+      window.location.href =
+        "play.html?world=" + currentWorld +
+        "&level=" + (index + 1);
+    };
+
+    levelContainer.appendChild(button);
+
+  });
+
+      }
