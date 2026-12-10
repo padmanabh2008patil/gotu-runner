@@ -52,8 +52,8 @@ if (levelButtonPositions[currentWorld] && levelContainer) {
 
     button.style.left = position[0] + "%";
     button.style.top = position[1] + "%";
-    button.style.width = "21%";
-    button.style.height = "6.5%";
+    button.style.width = "25%";
+    button.style.height = "8%";
 
     button.style.position = "absolute";
     button.style.transform = "translate(-50%, -50%)";
@@ -68,7 +68,8 @@ if (levelButtonPositions[currentWorld] && levelContainer) {
     button.style.webkitAppearance = "none";
 
     button.style.borderRadius = "50%";
-    button.style.zIndex = "5";
+    button.style.zIndex = "20";
+button.style.pointerEvents = "auto";
     button.style.cursor = "pointer";
     button.style.padding = "0";
 
