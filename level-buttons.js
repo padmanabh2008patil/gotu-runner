@@ -32,11 +32,14 @@ const levelButtonPositions = {
     [50.7, 85.5], [67.6, 90.6]
   ]
 
-};const currentWorld = new URLSearchParams(
+};
+
+const currentWorld = new URLSearchParams(
   window.location.search
 ).get("world");
 
-const levelContainer = document.getElementById("levelScreen");
+const levelContainer =
+  document.getElementById("levelScreen");
 
 if (levelButtonPositions[currentWorld] && levelContainer) {
 
@@ -44,18 +47,26 @@ if (levelButtonPositions[currentWorld] && levelContainer) {
 
     const button = document.createElement("button");
 
+    button.type = "button";
     button.className = "level-hit";
 
     button.style.left = position[0] + "%";
     button.style.top = position[1] + "%";
-
     button.style.width = "21%";
     button.style.height = "6.5%";
 
     button.style.position = "absolute";
     button.style.transform = "translate(-50%, -50%)";
-    button.style.background = "transparent";
-    button.style.border = "none";
+
+    button.style.setProperty("background", "transparent", "important");
+    button.style.setProperty("background-color", "transparent", "important");
+    button.style.setProperty("border", "0", "important");
+    button.style.setProperty("box-shadow", "none", "important");
+    button.style.setProperty("outline", "none", "important");
+
+    button.style.appearance = "none";
+    button.style.webkitAppearance = "none";
+
     button.style.borderRadius = "50%";
     button.style.zIndex = "5";
     button.style.cursor = "pointer";
@@ -73,4 +84,4 @@ if (levelButtonPositions[currentWorld] && levelContainer) {
 
   });
 
-      }
+}
