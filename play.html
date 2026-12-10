@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Adventure Running - Play</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #160b05;
+    }
+
+    #backButton {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      width: 62px;
+      height: 42px;
+      background: linear-gradient(#ffb000, #ff6900);
+      border: 3px solid #713000;
+      border-radius: 13px;
+      color: #251000;
+      font-size: 32px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+  <button id="backButton" onclick="goBack()">←</button>
+
+  <script>
+    const params = new URLSearchParams(
+      window.location.search
+    );
+
+    const world = params.get("world");
+
+    function goBack() {
+      window.location.href =
+        "levels.html?world=" + world;
+    }
+  </script>
+
+</body>
+</html>
