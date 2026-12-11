@@ -29,13 +29,18 @@ const levelButtonPositions = {
   [66.0, 86.0]
 ],
 
-  mountains: [
-    [46.3, 51.4], [59.0, 55.4],
-    [46.5, 60.1], [63.7, 64.2],
-    [49.0, 68.6], [65.7, 72.3],
-    [50.3, 76.5], [67.0, 80.9],
-    [50.7, 85.5], [67.6, 90.6]
-  ]
+mountains: [
+  [39.0, 33.2],
+  [49.8, 37.5],
+  [40.4, 43.2],
+  [55.9, 48.4],
+  [49.0, 68.6],
+  [65.7, 72.3],
+  [50.3, 76.5],
+  [67.0, 80.9],
+  [50.7, 85.5],
+  [67.6, 90.6]
+]
 
 };
 
@@ -64,8 +69,8 @@ if (levelButtonPositions[currentWorld] && levelContainer) {
   button.style.width = "17%";
   button.style.height = "4.5%";
 } else {
-  button.style.width = "25%";
-  button.style.height = "8%";
+  button.style.width = "21%";
+  button.style.height = "5%";
     }
 
     button.style.position = "absolute";
