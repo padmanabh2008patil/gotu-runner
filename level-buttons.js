@@ -89,10 +89,13 @@ button.style.pointerEvents = "auto";
     button.setAttribute("aria-label", "Level " + (index + 1));
 
     button.onclick = function() {
-      window.location.href =
-        "play.html?world=" + currentWorld +
-        "&level=" + (index + 1);
-    };
+
+  alert("Mountain Level " + (index + 1));
+
+  window.location.href =
+    "play.html?world=" + currentWorld +
+    "&level=" + (index + 1);
+};
 
     levelContainer.appendChild(button);
 
