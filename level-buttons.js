@@ -69,8 +69,8 @@ if (levelButtonPositions[currentWorld] && levelContainer) {
   button.style.width = "17%";
   button.style.height = "4.5%";
 } else {
-  button.style.width = "21%";
-  button.style.height = "5%";
+  button.style.width = "25%";
+  button.style.height = "8%";
     }
 
     button.style.position = "absolute";
