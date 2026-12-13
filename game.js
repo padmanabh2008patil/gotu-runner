@@ -12,59 +12,26 @@ if (params.get("skipLoading") === "1") {
 
 } else {
 
+let progress = 0;
 
-const loadingScreen = document.getElementById("loadingScreen");
-const loadingFill = document.getElementById("loadingFill");
-const worldScreen = document.getElementById("worldScreen");
+  const loadingTimer = setInterval(() => {
 
-const preloadImages = [
-  "village-levels.png",
-  "city-levels.png",
-  "forest-levels.png",
-  "mountains-levels.png"
-];
+    progress++;
 
-let loadedCount = 0;
+    loadingFill.style.width = (progress * 0.79) + "%";
 
-loadingFill.style.width = "0%";
+    if (progress >= 100) {
+      clearInterval(loadingTimer);
 
-function preloadImage(src) {
-  return new Promise((resolve) => {
-    const img = new Image();
+      loadingScreen.style.display = "none";
+      worldScreen.style.display = "block";
 
-    img.onload = () => resolve(true);
-
-    img.onerror = () => {
-      console.error("Image failed:", src);
-      resolve(false);
-    };
-
-    img.src = src;
-
-    if (img.complete && img.naturalWidth > 0) {
-      resolve(true);
+      console.log("Loading Complete!");
     }
-  });
+
+  }, 40);
+
 }
-
-async function startPreloading() {
-  for (const src of preloadImages) {
-    await preloadImage(src);
-
-    loadedCount++;
-
-    loadingFill.style.width =
-      (loadedCount * 0.79) + "%";
-  }
-
-  loadingScreen.style.display = "none";
-  worldScreen.style.display = "block";
-
-  console.log("Preloading Complete!");
-}
-
-startPreloading();
-  
 
 // WORLD LOCK POSITION CONTROL
 const lockPositions = {
