@@ -95,7 +95,10 @@ button.style.pointerEvents = "auto";
 
     button.onclick = function() {
 
-  alert("Mountain Level " + (index + 1));
+  alert(
+    currentWorld.toUpperCase() +
+    " Level " + (index + 1)
+  );
 
   window.location.href =
     "play.html?world=" + currentWorld +
