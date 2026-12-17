@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -29,6 +28,12 @@
       background-position: center;
       background-size: 100% 100%;
       background-repeat: no-repeat;
+      opacity: 0;
+      transition: opacity .25s;
+    }
+
+    #levelScreen.ready {
+      opacity: 1;
     }
 
     /* BACK BUTTON */
@@ -69,46 +74,56 @@
     #backButton:active {
       transform: scale(0.95);
     }
-.level-hit {
-  position: absolute;
-  background: transparent !important;
-  background-color: transparent !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  appearance: none;
-  -webkit-appearance: none;
-  -webkit-tap-highlight-color: transparent;
-  padding: 0;
-  margin: 0;
-}
- .stump {
-  position: absolute;
-  width: calc(var(--w) * 1%);
-  aspect-ratio: 1 / 0.62;
-  transform: translate(-50%, -50%);
-  background: none; border: none; padding: 0;
-  -webkit-tap-highlight-color: transparent;
-  z-index: 5;
-}
-.stump .side {
-  position: absolute; left: 2%; right: 2%; top: 35%; bottom: 0;
-  border-radius: 0 0 50% 50% / 0 0 55% 55%;
-  background: repeating-linear-gradient(90deg, #5a3515 0 5px, #7d4c20 5px 10px);
-  box-shadow: 0 6px 8px rgba(0,0,0,.5);
-}
-.stump .top {
-  position: absolute; inset: 0 0 22% 0;
-  border-radius: 50%;
-  background: radial-gradient(circle, #f3c986 0 15%, #dba052 16% 34%,
-              #ecbd72 35% 55%, #cf9040 56% 76%, #e6b46c 77%);
-  border: 2px solid #6b4220;
-  display: flex; align-items: center; justify-content: center;
-  font: bold calc(var(--w) * 0.34vw) Georgia, serif;
-  color: #3a1c08;
-}
-.stump:active { transform: translate(-50%, -48%) scale(.94); }
-.stump.locked { filter: grayscale(.85) brightness(.7); pointer-events: none; }   
+
+    /* 3D WOODEN STUMP BUTTONS */
+
+    .stump {
+      position: absolute;
+      width: calc(var(--w) * 1%);
+      aspect-ratio: 1 / 0.62;
+      transform: translate(-50%, -50%);
+      background: none;
+      border: none;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      z-index: 5;
+    }
+
+    .stump .side {
+      position: absolute;
+      left: 2%;
+      right: 2%;
+      top: 35%;
+      bottom: 0;
+      border-radius: 0 0 50% 50% / 0 0 55% 55%;
+      background: repeating-linear-gradient(90deg, #5a3515 0 5px, #7d4c20 5px 10px);
+      box-shadow: 0 6px 8px rgba(0,0,0,.5);
+    }
+
+    .stump .top {
+      position: absolute;
+      inset: 0 0 22% 0;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffc65a 0 20%, #f5a62b 21% 45%,
+                  #ffbd4a 46% 70%, #e8932a 71%);
+      border: 3px solid #8a4a14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: bold calc(var(--w) * 0.3vw) Georgia, serif;
+      color: #fff;
+      -webkit-text-stroke: 2px #5a2a08;
+      paint-order: stroke fill;
+    }
+
+    .stump:active {
+      transform: translate(-50%, -48%) scale(.94);
+    }
+
+    .stump.locked {
+      filter: grayscale(.85) brightness(.7);
+      pointer-events: none;
+    }
   </style>
 </head>
 
@@ -141,17 +156,33 @@
     const levelScreen =
       document.getElementById("levelScreen");
 
-    if (worldImages[world]) {
-      levelScreen.style.backgroundImage =
-        `url("${worldImages[world]}")`;
+    // इमेज पूर्ण लोड झाल्यावरच स्क्रीन दाखवा
+    const src = worldImages[world];
+
+    if (src) {
+      const img = new Image();
+
+      const show = () => {
+        levelScreen.style.backgroundImage = `url("${src}")`;
+        levelScreen.classList.add("ready");
+      };
+
+      img.onload = () =>
+        (img.decode ? img.decode().catch(() => {}).then(show) : show());
+      img.onerror = show;
+      img.src = src;
+    } else {
+      levelScreen.classList.add("ready");
     }
-function goBack() {
-  window.location.replace(
-    "https://padmanabh2008patil.github.io/gotu-runner/index.html?skipLoading=1"
-  );
-}
+
+    function goBack() {
+      window.location.replace(
+        "https://padmanabh2008patil.github.io/gotu-runner/index.html?skipLoading=1"
+      );
+    }
 
   </script>
-<script src="level-buttons.js?v=8"></script>
+
+  <script src="level-buttons.js?v=9"></script>
 </body>
 </html>
