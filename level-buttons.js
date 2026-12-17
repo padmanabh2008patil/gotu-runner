@@ -1,20 +1,36 @@
-// x%, y%, रुंदी% — सर्व स्टंप्स एकाच आकाराचे
-const stumpData = [
-  [33.8, 36.5, 26], [68.3, 36.5, 26],
-  [33.6, 46.9, 26], [69.3, 46.9, 26],
-  [32.9, 57.7, 26], [70.7, 57.7, 26],
-  [32.1, 69.7, 26], [71.7, 69.7, 26],
-  [31.6, 82.2, 26], [72.9, 82.2, 26]
-];
+// सर्व स्टंप्सचा आकार सारखा (स्क्रीन रुंदीच्या %)
+const STUMP_W = 14;
+
+// प्रत्येक वर्ल्डच्या वाटेवर: [x%, y%]
+const stumpSets = {
+  village: [
+    [45.8, 41.2], [59.2, 47.1], [41.9, 53.0], [57.4, 58.8], [39.4, 64.7],
+    [54.9, 70.5], [36.9, 76.4], [52.4, 82.3], [34.4, 88.1], [49.9, 94.0]
+  ],
+  city: [
+    [45.1, 41.2], [58.6, 47.1], [45.3, 53.0], [62.8, 58.8], [45.6, 64.7],
+    [65.0, 70.5], [46.1, 76.4], [66.1, 82.3], [47.2, 88.1], [67.4, 94.0]
+  ],
+  forest: [
+    [45.8, 41.2], [57.9, 47.1], [52.1, 53.0], [68.1, 58.8], [56.7, 64.7],
+    [72.4, 70.5], [57.6, 76.4], [73.2, 82.3], [57.9, 88.1], [72.9, 94.0]
+  ],
+  mountains: [
+    [46.5, 41.2], [62.2, 47.1], [52.1, 53.0], [61.8, 58.8], [46.5, 64.7],
+    [63.2, 70.5], [54.2, 76.4], [73.9, 82.3], [65.3, 88.1], [83.6, 94.0]
+  ]
+};
+
+const stumpData = stumpSets[world] || stumpSets.village;
 
 const unlocked = parseInt(localStorage.getItem("unlocked_" + world) || "1", 10);
 
-stumpData.forEach(([x, y, w], i) => {
+stumpData.forEach(([x, y], i) => {
   const b = document.createElement("button");
   b.className = "stump" + (i + 1 > unlocked ? " locked" : "");
   b.style.left = x + "%";
   b.style.top = y + "%";
-  b.style.setProperty("--w", w);
+  b.style.setProperty("--w", STUMP_W);
   b.innerHTML = '<div class="side"></div><div class="top">' + (i + 1) + "</div>";
   b.onclick = () => openLevel(i + 1);
   levelScreen.appendChild(b);
@@ -34,8 +50,7 @@ if (params.get("edit") === "1") {
     box.value = JSON.stringify(
       [...document.querySelectorAll(".stump")].map(s => [
         +parseFloat(s.style.left).toFixed(1),
-        +parseFloat(s.style.top).toFixed(1),
-        +s.style.getPropertyValue("--w")
+        +parseFloat(s.style.top).toFixed(1)
       ])
     );
   };
