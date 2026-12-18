@@ -75,7 +75,8 @@ const world = q.get("world") || "village";
 const level = Math.max(1, parseInt(q.get("level") || "1", 10));
 
 const TH = {
-  village:   {n:"Village",  sky:["#7ec8ff","#f1f7d2"], gr:"#6aa84f", rd:"#b5793e", ln:"#d9a46a", sc:["🌳","🏠"], lane:["🐂","🚲"],       jump:"🪵", duck:"🌿"},
+  village:   {n:"Village",  sky:["#7ec8ff","#f1f7d2"], gr:"#6aa84f", rd:"#b5793e", ln:"#d9a46a", sc:["🌳","🏠"], lane:["🐂","🚲"],       jump:"🪵", duck:"🌿",
+    img:{"🐂":"village-cart.png","🚲":"village-cycle.png","🪵":"village-log.png"}},
   city:      {n:"City",     sky:["#4aa3ff","#bfe3ff"], gr:"#8d8d8d", rd:"#3a3a3a", ln:"#ffffff", sc:["🏢","🏬"], lane:["🚗","🏍️","🚌"], jump:"🚧", duck:"🪧"},
   forest:    {n:"Forest",   sky:["#1d3b2a","#e0a84a"], gr:"#1f4d1f", rd:"#7a4a25", ln:"#9a6a3a", sc:["🌲","🌳"], lane:["🪨","🦌"],       jump:"🪵", duck:"🌿"},
   mountains: {n:"Mountain", sky:["#6a5acd","#ffa54d"], gr:"#5d7a4a", rd:"#a8723a", ln:"#c99562", sc:["🌲","🏔️"], lane:["🪨","⛄"],       jump:"🕳️", duck:"🧊"}
@@ -110,6 +111,11 @@ while (z < 2500) {
   for (let i = 0; i < 5; i++) items.push({z: z + 6 + i * 2, lane: cl, type: "coin"});
 }
 items.sort((a, b) => a.z - b.z);
+
+// obstacle photos (fall back to emoji until loaded / if missing)
+const IM = {};
+if (th.img) for (const e in th.img) { const i = new Image(); i.onload = () => { IM[e] = i; }; i.src = th.img[e]; }
+function photo(im, x, y, h) { ctx.drawImage(im, x - h * im.width / im.height / 2, y - h, h * im.width / im.height, h); }
 
 // ---- state ----
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
@@ -250,8 +256,13 @@ function drawItem(it) {
   if (it.type === "coin") {
     ctx.fillStyle = "#ffcc19"; ctx.strokeStyle = "#a86a00"; ctx.lineWidth = Math.max(1, 2 * s);
     ctx.beginPath(); ctx.ellipse(x, y - W * 0.09 * s, W * 0.05 * s, W * 0.058 * s, 0, 0, 7); ctx.fill(); ctx.stroke();
-  } else if (it.type === "lane") emoji(it.e, x, y, W * 0.4 * s);
-  else if (it.type === "jump") emoji(it.e, x, y, W * 0.32 * s);
+  } else if (it.type === "lane") {
+    const im = IM[it.e];
+    if (im) photo(im, x, y, W * (it.e === "🚲" ? 0.62 : 0.48) * s); else emoji(it.e, x, y, W * 0.4 * s);
+  } else if (it.type === "jump") {
+    const im = IM[it.e];
+    if (im) photo(im, x, y, W * 0.14 * s); else emoji(it.e, x, y, W * 0.32 * s);
+  }
   else emoji(it.e, x, y - W * 0.26 * s, W * 0.34 * s);
 }
 const pimg = new Image(); let pOk = false;
