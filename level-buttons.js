@@ -37,7 +37,7 @@ stumpData.forEach(([x, y], i) => {
 });
 
 function openLevel(n) {
-  alert("Level " + n); // इथे तुमचा गेम सुरू करणारा कोड टाका
+  location.href = "play.html?world=" + world + "&level=" + n;
 }
 
 // ---- EDIT MODE: URL च्या शेवटी &edit=1 जोडा, स्टंप्स ओढून जागा ठरवा ----
