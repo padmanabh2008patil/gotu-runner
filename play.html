@@ -102,7 +102,7 @@ while (z < 2500) {
   z += gap * (0.8 + rnd() * 0.6);
   const r = rnd(), lane = Math.floor(rnd() * 3);
   let type = r < 0.4 ? "lane" : r < 0.7 ? "jump" : "duck";
-  if (level < 3 && type === "duck") type = "jump";
+  if (type === "duck") type = "jump";   // duck obstacle returns when its picture is ready
   const e = type === "lane" ? th.lane[Math.floor(rnd() * th.lane.length)] : th[type];
   items.push({z, lane, type, e});
   if (level >= 4 && type === "lane" && rnd() < 0.5)
@@ -134,7 +134,7 @@ function resize() {
 }
 resize(); addEventListener("resize", resize);
 
-let st = "ready", dist = 0, coins = 0, lives = 3;
+let st = "ready", dist = 0, coins = 0, lives = 1, dieT = 0;
 let lane = 1, px = 1, jumpY = 0, vy = 0, slide = 0, inv = 0, t = 0, last = 0;
 
 const $ = id => document.getElementById(id);
@@ -208,9 +208,9 @@ function update(dt) {
     if (d < -3) { it.done = 1; continue; }
     if (d > 1 || Math.abs(px - it.lane) > 0.5) continue;
     if (it.type === "coin") { if (d > -0.9 && d < 0.9) { it.done = 1; coins++; } continue; }
-    if (Math.abs(d) > 0.7 || inv > 0) continue;
+    if (Math.abs(d) > 0.9 || inv > 0) continue;
     const hit = it.type === "lane" || (it.type === "jump" && jh < 0.55) || (it.type === "duck" && slide <= 0);
-    if (hit) { it.done = 1; lives--; inv = 1.3; if (lives <= 0) return finish(false); }
+    if (hit) { it.done = 1; lives = 0; st = "dying"; dieT = 0.8; return; }
   }
   if (score() >= TARGET) finish(true);
 }
@@ -227,7 +227,7 @@ function finish(win) {
     }
   } catch (e) {}
   $("end").classList.remove("hide");
-  $("etitle").textContent = win ? "Level complete! 🎉" : "Try again!";
+  $("etitle").textContent = win ? "Level complete! 🎉" : "Out! 💥";
   $("etext").textContent = "Score " + score() + "  ·  Coins +" + coins;
   const b1 = $("b1");
   if (win && level < 10) {
@@ -258,10 +258,10 @@ function drawItem(it) {
     ctx.beginPath(); ctx.ellipse(x, y - W * 0.09 * s, W * 0.05 * s, W * 0.058 * s, 0, 0, 7); ctx.fill(); ctx.stroke();
   } else if (it.type === "lane") {
     const im = IM[it.e];
-    if (im) photo(im, x, y, W * (it.e === "🚲" ? 0.62 : 0.48) * s); else emoji(it.e, x, y, W * 0.4 * s);
+    if (im) photo(im, x, y, W * (it.e === "🚲" ? 0.85 : 0.7) * s); else emoji(it.e, x, y, W * 0.4 * s);
   } else if (it.type === "jump") {
     const im = IM[it.e];
-    if (im) photo(im, x, y, W * 0.14 * s); else emoji(it.e, x, y, W * 0.32 * s);
+    if (im) photo(im, x, y, W * 0.2 * s); else emoji(it.e, x, y, W * 0.32 * s);
   }
   else emoji(it.e, x, y - W * 0.26 * s, W * 0.34 * s);
 }
@@ -275,8 +275,10 @@ function drawPlayer() {
     const air = jumpY > 0, sq = slide > 0 && !air ? 0.6 : 1;
     ctx.fillStyle = "#0004"; ctx.beginPath(); ctx.ellipse(x, py + 4, w * 0.45, h * 0.04, 0, 0, 7); ctx.fill();
     ctx.save(); ctx.translate(x, py - jumpY);
-    ctx.scale(!air && Math.floor(t * 6) % 2 ? -1 : 1, sq);
-    ctx.drawImage(pimg, -w / 2, -h - (air ? 0 : Math.abs(Math.sin(t * 12)) * h * 0.02), w, h);
+    const fl = !air && Math.floor(t * 6) % 2;
+    if (!air) ctx.rotate((fl ? -1 : 1) * 0.045);
+    ctx.scale(fl ? -1 : 1, sq);
+    ctx.drawImage(pimg, -w / 2, -h - (air ? 0 : Math.abs(Math.sin(t * 6 * Math.PI)) * h * 0.055), w, h);
     ctx.restore();
     return;
   }
@@ -292,9 +294,12 @@ function drawPlayer() {
   ctx.restore();
 }
 function draw() {
+  ctx.save();
+  if (st === "play") ctx.translate(0, Math.sin(t * 6 * Math.PI) * 3);
+  else if (st === "dying") ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
   if (bgOk) {
     const iw = H * bg.width / bg.height;           // cover-fit, centered
-    ctx.drawImage(bg, (W - iw) / 2, 0, iw, H);
+    ctx.drawImage(bg, (W - iw) / 2 - 4, -8, iw + 8, H + 16);
     // moving shade bands give the feeling of speed on the road
     const bi = Math.floor(dist / 6), bm = dist % 6;
     ctx.fillStyle = "rgba(0,0,0,.07)";
@@ -330,18 +335,33 @@ function draw() {
     const {s, y} = P(d);
     for (const side of [-1, 1]) emoji(th.sc[(k + n + (side > 0 ? 1 : 0)) % 2], cx + side * W * 0.85 * s, y, W * 0.5 * s);
   }
+  if (st === "play") {   // speed streaks flowing past the sides
+    ctx.strokeStyle = "rgba(255,255,255,.25)";
+    for (let i = 0; i < 12; i++) {
+      const side = i % 2 ? 1 : -1, tx = side > 0 ? W : 0, ty = H * (0.42 + 0.5 * ((i >> 1) / 6));
+      const p0 = Math.pow((dist * 0.05 + i * 0.173) % 1, 1.8), p1 = Math.min(1, p0 + 0.16);
+      ctx.lineWidth = 1 + 3 * p0;
+      ctx.beginPath();
+      ctx.moveTo(cx + (tx - cx) * p0, hz + (ty - hz) * p0);
+      ctx.lineTo(cx + (tx - cx) * p1, hz + (ty - hz) * p1);
+      ctx.stroke();
+    }
+  }
   // obstacles / coins behind the player, then player, then those already passed
   for (let i = items.length - 1; i >= 0; i--) if (items[i].z - dist >= 0) drawItem(items[i]);
   drawPlayer();
   for (let i = items.length - 1; i >= 0; i--) if (items[i].z - dist < 0) drawItem(items[i]);
+  ctx.restore();
+  if (st === "dying") { ctx.fillStyle = "rgba(255,0,0," + 0.4 * Math.min(1, dieT / 0.8) + ")"; ctx.fillRect(0, 0, W, H); }
   // HUD
-  $("lives").textContent = "❤️".repeat(Math.max(0, lives));
+  $("lives").textContent = "";
   $("coins").textContent = coins; $("sc").textContent = score();
   $("fill").style.width = Math.min(100, score() / TARGET * 100) + "%";
 }
 function loop(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; t += dt;
   if (st === "play") update(dt);
+  else if (st === "dying") { dieT -= dt; if (dieT <= 0) finish(false); }
   draw();
   requestAnimationFrame(loop);
 }
