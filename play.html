@@ -249,13 +249,29 @@ function emoji(e, x, y, size) {
   ctx.font = size + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
   ctx.fillText(e, x, y);
 }
+function drawCoin(x, y, s, ph) {
+  const r = W * 0.055 * s, cy = y - W * 0.1 * s - Math.sin(t * 4 + ph) * r * 0.15;
+  const sx = Math.max(0.28, Math.abs(Math.cos(t * 4 + ph)));
+  ctx.save(); ctx.translate(x, cy); ctx.scale(sx, 1);
+  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+  g.addColorStop(0, "#fff3a0"); g.addColorStop(0.6, "#ffc800"); g.addColorStop(1, "#d98a00");
+  ctx.fillStyle = g; ctx.strokeStyle = "#9a5a00"; ctx.lineWidth = Math.max(1, r * 0.14);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#ffe45c"; ctx.strokeStyle = "#c47a00"; ctx.lineWidth = Math.max(1, r * 0.08);
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.28 : r * 0.6; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+}
 function drawItem(it) {
   const d = it.z - dist;
   if (it.done || d < -3 || d > 130) return;
   const {s, y} = P(d), x = cx + (it.lane - 1) * W * 0.33 * s;
+  ctx.globalAlpha = Math.min(1, (115 - d) / 30);
+  const sw = it.type === "coin" ? 0.045 : it.type === "jump" ? 0.27 : it.e === "🚲" ? 0.1 : 0.3;
+  ctx.fillStyle = "rgba(0,0,0,.32)"; ctx.beginPath();
+  ctx.ellipse(x, y + W * 0.005 * s, W * sw * s, W * sw * 0.2 * s, 0, 0, 7); ctx.fill();
   if (it.type === "coin") {
-    ctx.fillStyle = "#ffcc19"; ctx.strokeStyle = "#a86a00"; ctx.lineWidth = Math.max(1, 2 * s);
-    ctx.beginPath(); ctx.ellipse(x, y - W * 0.09 * s, W * 0.05 * s, W * 0.058 * s, 0, 0, 7); ctx.fill(); ctx.stroke();
+    drawCoin(x, y, s, it.z);
   } else if (it.type === "lane") {
     const im = IM[it.e];
     if (im) photo(im, x, y, W * (it.e === "🚲" ? 0.85 : 0.7) * s); else emoji(it.e, x, y, W * 0.4 * s);
@@ -264,6 +280,7 @@ function drawItem(it) {
     if (im) photo(im, x, y, W * 0.2 * s); else emoji(it.e, x, y, W * 0.32 * s);
   }
   else emoji(it.e, x, y - W * 0.26 * s, W * 0.34 * s);
+  ctx.globalAlpha = 1;
 }
 const pimg = new Image(); let pOk = false;
 pimg.onload = () => { pOk = true; };
@@ -320,7 +337,7 @@ function draw() {
     ctx.moveTo(cx, hz); ctx.lineTo(cx + half, H); ctx.lineTo(cx - half, H); ctx.fill();
   }
   // lane lines
-  ctx.strokeStyle = bgOk ? "rgba(255,255,255,.85)" : th.ln; ctx.lineCap = "butt";
+  ctx.strokeStyle = bgOk ? "rgba(255,255,255,.3)" : th.ln; ctx.lineCap = "butt";
   for (let k = 0; k < 15; k++) {
     const d0 = Math.max(-2.8, k * 8 - dist % 8), d1 = k * 8 - dist % 8 + 3;
     if (d1 < -2.8) continue;
