@@ -244,7 +244,8 @@ function finish(win) {
 }
 
 // ---- drawing ----
-const P = d => { const s = 1 / (1 + d / 7); return {s, y: hz + (py - hz) * s}; };
+const K = 0.05;   // same law as the background zoom, so objects stay glued to the road
+const P = d => { const s = Math.exp(-K * d); return {s, y: hz + (py - hz) * s}; };
 function emoji(e, x, y, size) {
   ctx.font = size + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
   ctx.fillText(e, x, y);
@@ -266,7 +267,7 @@ function drawItem(it) {
   const d = it.z - dist;
   if (it.done || d < -3 || d > 130) return;
   const {s, y} = P(d), x = cx + (it.lane - 1) * W * 0.33 * s;
-  ctx.globalAlpha = Math.min(1, (115 - d) / 30);
+  ctx.globalAlpha = Math.min(1, (100 - d) / 25);
   const sw = it.type === "coin" ? 0.045 : it.type === "jump" ? 0.27 : it.e === "🚲" ? 0.1 : 0.3;
   ctx.fillStyle = "rgba(0,0,0,.32)"; ctx.beginPath();
   ctx.ellipse(x, y + W * 0.005 * s, W * sw * s, W * sw * 0.2 * s, 0, 0, 7); ctx.fill();
@@ -329,7 +330,7 @@ function draw() {
       ctx.save(); ctx.translate(cx, hz); ctx.scale(z, z); ctx.translate(-cx, -hz);
       ctx.drawImage(bg, (W - iw) / 2 - 4, -8, iw + 8, ih + 16); ctx.restore();
     };
-    const L = 12, RANGE = 1.4, ph = (dist % L) / L, pb = (ph + 0.5) % 1;
+    const L = 5.5, RANGE = Math.exp(K * L), ph = (dist % L) / L, pb = (ph + 0.5) % 1;
     draw1(Math.pow(RANGE, ph));
     const e = x => x * x * (3 - 2 * x), sm = (lo, hi, v) => e(Math.min(1, Math.max(0, (v - lo) / (hi - lo))));
     ctx.globalAlpha = sm(0, 0.2, pb) * (1 - sm(0.8, 1, pb));
