@@ -285,17 +285,25 @@ function drawItem(it) {
 const pimg = new Image(); let pOk = false;
 pimg.onload = () => { pOk = true; };
 pimg.src = "player-run1.png";
+// real run cycle: left foot back, middle, right foot back, middle
+const RUN = ["player-runL.png", "player-runM.png", "player-runR.png"].map(src => {
+  const i = new Image(); i.onload = () => { pOk = true; }; i.src = src; return i;
+});
 function drawPlayer() {
   if (inv > 0 && Math.floor(t * 14) % 2) return;
-  if (pOk) {   // photo-style player: mirrored every step to fake a run cycle
-    const h = H * 0.28, w = h * pimg.width / pimg.height, x = cx + (px - 1) * W * 0.33;
+  if (pOk) {
     const air = jumpY > 0, sq = slide > 0 && !air ? 0.6 : 1;
-    ctx.fillStyle = "#0004"; ctx.beginPath(); ctx.ellipse(x, py + 4, w * 0.45, h * 0.04, 0, 0, 7); ctx.fill();
+    const ok = RUN.every(i => i.complete && i.naturalWidth > 0);
+    const step = Math.floor(t * 10) % 4;
+    const fr = ok ? (air ? RUN[1] : RUN[[0, 1, 2, 1][step]]) : pimg;
+    const h = H * 0.28, w = h * fr.width / fr.height, x = cx + (px - 1) * W * 0.33;
+    ctx.fillStyle = "#0004"; ctx.beginPath(); ctx.ellipse(x, py + 4, w * 0.4, h * 0.04, 0, 0, 7); ctx.fill();
     ctx.save(); ctx.translate(x, py - jumpY);
-    const fl = !air && Math.floor(t * 6) % 2;
-    if (!air) ctx.rotate((fl ? -1 : 1) * 0.045);
+    const fl = !ok && !air && Math.floor(t * 6) % 2;       // fallback: mirrored single pose
+    if (!ok && !air) ctx.rotate((fl ? -1 : 1) * 0.045);
     ctx.scale(fl ? -1 : 1, sq);
-    ctx.drawImage(pimg, -w / 2, -h - (air ? 0 : Math.abs(Math.sin(t * 6 * Math.PI)) * h * 0.055), w, h);
+    const bob = air ? 0 : ok ? (step % 2 ? h * 0.025 : 0) : Math.abs(Math.sin(t * 6 * Math.PI)) * h * 0.055;
+    ctx.drawImage(fr, -w / 2, -h - bob, w, h);
     ctx.restore();
     return;
   }
