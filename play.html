@@ -84,8 +84,8 @@ const TH = {
 const th = TH[world] || TH.village;
 const wi = Math.max(0, Object.keys(TH).indexOf(world));
 
-const TARGET = 300 + level * 100;
-const V0 = 11 + wi * 1.5 + level * 0.6;
+const TARGET = 200 + level * 80;
+const V0 = (11 + wi * 1.5 + level * 0.6) * 0.72;   // calmer speed: easier to read the road
 
 // seeded random: same level = same obstacles every time
 let seed = (wi + 1) * 1000 + level;
@@ -253,8 +253,9 @@ function finish(win) {
   }
   $("b2").onclick = () => location.replace(levelsUrl);
 }// ---- drawing ----
+const DD = 12;   // camera distance: bigger = flatter view, objects grow more gently
 const K = 0.05;   // same law as the background zoom, so objects stay glued to the road
-const P = d => { const s = G3 ? 1 / (1 + d / 9) : Math.exp(-K * d); return {s, y: hz + (py - hz) * s}; };
+const P = d => { const s = G3 ? 1 / (1 + d / DD) : Math.exp(-K * d); return {s, y: hz + (py - hz) * s}; };
 function emoji(e, x, y, size) {
   ctx.font = size + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
   ctx.fillText(e, x, y);
@@ -334,7 +335,7 @@ const SPR = { // size (height, as a multiple of screen width) and sideways dista
   house: {h: 0.9, x0: 2.0, x1: 2.5}, haystack: {h: 0.42, x0: 0.95, x1: 1.2}
 };
 function drawWorld3D() {
-  const I = IMG3, STEP = 4, RW = W * 0.56, GW = W * 0.6, unit = 1.2 * W / 9;
+  const I = IMG3, STEP = 4, RW = W * 0.56, GW = W * 0.6, unit = 1.2 * W / DD;
   const TDr = 2 * RW / unit, TDg = GW / unit, gh = I.ground.height, grw = I.grass.width, grh = I.grass.height;
   // sky + far horizon: top strip of the road photo
   const srcH = bg.height * 0.235, sc = Math.max(W / bg.width, hz / srcH), dw = bg.width * sc, dh = srcH * sc;
@@ -344,7 +345,7 @@ function drawWorld3D() {
   for (let y = Math.floor(hz); y < H + 6; y += STEP) {
     const s = (y + STEP / 2 - hz) / (py - hz);
     if (s < 0.03) continue;
-    const z = 9 * (1 / s - 1) + dist, s2 = (y + STEP * 1.5 - hz) / (py - hz), z2 = 9 * (1 / s2 - 1) + dist;
+    const z = DD * (1 / s - 1) + dist, s2 = (y + STEP * 1.5 - hz) / (py - hz), z2 = DD * (1 / s2 - 1) + dist;
     const rl = cx - RW * s, rr = cx + RW * s;
     // grass on both sides
     let v = (z2 / TDg) % 1, sy = v * grh, sh = Math.max(1, Math.min(40, (z - z2) / TDg * grh, grh - sy));
@@ -391,7 +392,7 @@ function drawWorld3D() {
 }
 function draw() {
   ctx.save();
-  if (st === "play") ctx.translate(0, Math.sin(t * 6 * Math.PI) * 3);
+  if (st === "play" && !G3) ctx.translate(0, Math.sin(t * 6 * Math.PI) * 3);
   else if (st === "dying") ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
   if (G3) drawWorld3D();
   else if (bgOk) {
