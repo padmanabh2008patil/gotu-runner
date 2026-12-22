@@ -75,7 +75,7 @@ const world = q.get("world") || "village";
 const level = Math.max(1, parseInt(q.get("level") || "1", 10));
 
 const TH = {
-  village:   {n:"Village",  sky:["#7ec8ff","#f1f7d2"], gr:"#6aa84f", rd:"#b5793e", ln:"#d9a46a", sc:["🌳","🏠"], lane:["🐂","🚲"],       jump:"🪵", duck:"🌿",
+  village:   {n:"Village",  sky:["#7ec8ff","#f1f7d2"], gr:"#6aa84f", rd:"#b5793e", ln:"#d9a46a", sc:["🌳","🏠"], lane:["🐂","🚲"],       jump:"🪵", duck:"🌿", d3:true,
     img:{"🐂":"village-cart.png","🚲":"village-cycle.png","🪵":"village-log.png"}},
   city:      {n:"City",     sky:["#4aa3ff","#bfe3ff"], gr:"#8d8d8d", rd:"#3a3a3a", ln:"#ffffff", sc:["🏢","🏬"], lane:["🚗","🏍️","🚌"], jump:"🚧", duck:"🪧"},
   forest:    {n:"Forest",   sky:["#1d3b2a","#e0a84a"], gr:"#1f4d1f", rd:"#7a4a25", ln:"#9a6a3a", sc:["🌲","🌳"], lane:["🪨","🦌"],       jump:"🪵", duck:"🌿"},
@@ -121,16 +121,27 @@ function photo(im, x, y, h) { ctx.drawImage(im, x - h * im.width / im.height / 2
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
 let W, H, cx, hz, py;
 // background photo of the road (world-road.png); falls back to drawn road if missing
-const bg = new Image(); let bgOk = false;
-bg.onload = () => { bgOk = true; resize(); ready(); };
-bg.onerror = () => ready();
+const bg = new Image(); let bgOk = false, G3 = false;
+// pictures for the true scrolling road (only worlds that have them)
+const D3N = th.d3 ? ["ground", "grass", "tree", "palm", "house", "fence", "haystack"] : [];
+const IMG3 = {};
+let pending = 1 + D3N.length;
+const done = () => {
+  if (--pending > 0) return;
+  G3 = D3N.length > 0 && bgOk && D3N.every(n => IMG3[n].naturalWidth > 0);
+  resize(); ready();
+};
+bg.onload = () => { bgOk = true; done(); };
+bg.onerror = done;
 bg.src = world + "-road.png";
+D3N.forEach(n => { const i = new Image(); IMG3[n] = i; i.onload = i.onerror = done; i.src = world + "-" + n + ".png"; });
 function resize() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
   cv.width = W * dpr; cv.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  cx = bgOk ? W / 2 + (0.478 - 0.5) * H * 0.563 : W / 2; hz = H * (bgOk ? 0.227 : 0.33); py = H * 0.86;
+  cx = G3 ? W / 2 : bgOk ? W / 2 + (0.478 - 0.5) * H * 0.563 : W / 2;
+  hz = H * (G3 ? 0.30 : bgOk ? 0.227 : 0.33); py = H * 0.86;
 }
 resize(); addEventListener("resize", resize);
 
@@ -241,11 +252,9 @@ function finish(win) {
     b1.onclick = () => location.replace("play.html?world=" + world + "&level=" + level + "&auto=1");
   }
   $("b2").onclick = () => location.replace(levelsUrl);
-}
-
-// ---- drawing ----
+}// ---- drawing ----
 const K = 0.05;   // same law as the background zoom, so objects stay glued to the road
-const P = d => { const s = Math.exp(-K * d); return {s, y: hz + (py - hz) * s}; };
+const P = d => { const s = G3 ? 1 / (1 + d / 9) : Math.exp(-K * d); return {s, y: hz + (py - hz) * s}; };
 function emoji(e, x, y, size) {
   ctx.font = size + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
   ctx.fillText(e, x, y);
@@ -319,11 +328,73 @@ function drawPlayer() {
   ctx.fillStyle = "#3a2418"; ctx.beginPath(); ctx.arc(0, -u * 0.98, u * 0.17, 0, 7); ctx.fill();
   ctx.restore();
 }
+const hh = (n, k) => { const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+const SPR = { // size (height, as a multiple of screen width) and sideways distance range
+  tree: {h: 1.25, x0: 1.15, x1: 1.5}, palm: {h: 1.7, x0: 1.15, x1: 1.5},
+  house: {h: 0.9, x0: 2.0, x1: 2.5}, haystack: {h: 0.42, x0: 0.95, x1: 1.2}
+};
+function drawWorld3D() {
+  const I = IMG3, STEP = 4, RW = W * 0.56, GW = W * 0.6, unit = 1.2 * W / 9;
+  const TDr = 2 * RW / unit, TDg = GW / unit, gh = I.ground.height, grw = I.grass.width, grh = I.grass.height;
+  // sky + far horizon: top strip of the road photo
+  const srcH = bg.height * 0.235, sc = Math.max(W / bg.width, hz / srcH), dw = bg.width * sc, dh = srcH * sc;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, hz + 1); ctx.clip();
+  ctx.drawImage(bg, 0, 0, bg.width, srcH, (W - dw) / 2, hz - dh, dw, dh); ctx.restore();
+  // ground, one thin strip per screen row, scrolled with real perspective
+  for (let y = Math.floor(hz); y < H + 6; y += STEP) {
+    const s = (y + STEP / 2 - hz) / (py - hz);
+    if (s < 0.03) continue;
+    const z = 9 * (1 / s - 1) + dist, s2 = (y + STEP * 1.5 - hz) / (py - hz), z2 = 9 * (1 / s2 - 1) + dist;
+    const rl = cx - RW * s, rr = cx + RW * s;
+    // grass on both sides
+    let v = (z2 / TDg) % 1, sy = v * grh, sh = Math.max(1, Math.min(40, (z - z2) / TDg * grh, grh - sy));
+    const tw = GW * s;
+    for (const [xa, xb] of [[0, rl + 2], [rr - 2, W]]) {
+      if (xb <= xa) continue;
+      if (tw < 16) { ctx.fillStyle = "#4d9b2f"; ctx.fillRect(xa, y, xb - xa, STEP + 1); continue; }
+      for (let x = cx + Math.floor((xa - cx) / tw) * tw; x < xb; x += tw) {
+        const a = Math.max(xa, x), b = Math.min(xb, x + tw);
+        if (b > a) ctx.drawImage(I.grass, (a - x) / tw * grw, sy, (b - a) / tw * grw, sh, a, y, b - a, STEP + 1);
+      }
+    }
+    // dirt road
+    v = (z2 / TDr) % 1; sy = v * gh; sh = Math.max(1, Math.min(40, (z - z2) / TDr * gh, gh - sy));
+    ctx.globalAlpha = 0.45;
+    ctx.drawImage(I.ground, 0, sy, I.ground.width, sh, rl - RW * 0.05 * s, y, 2 * RW * s + RW * 0.1 * s, STEP + 1);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(I.ground, 0, sy, I.ground.width, sh, rl, y, 2 * RW * s, STEP + 1);
+  }
+  // haze where the ground meets the sky
+  const g = ctx.createLinearGradient(0, hz - 20, 0, hz + 130);
+  g.addColorStop(0, "rgba(225,238,215,0)"); g.addColorStop(0.14, "rgba(225,238,215,.85)"); g.addColorStop(1, "rgba(225,238,215,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, hz - 20, W, 150);
+  // fences, trees, palms, houses and haystacks along both sides
+  const list = [], f0 = Math.floor((dist - 3) / 2.7), f1 = Math.floor((dist + 100) / 2.7);
+  for (let k = f0; k <= f1; k++) for (const sd of [-1, 1])
+    list.push({z: k * 2.7, X: sd * 0.66 * W, img: I.fence, w: 0.36 * W});
+  const o0 = Math.floor((dist - 6) / 6.5), o1 = Math.floor((dist + 100) / 6.5);
+  for (let k = o0; k <= o1; k++) for (const sd of [-1, 1]) {
+    const r = hh(k, sd + 2), r2 = hh(k, sd + 7), r3 = hh(k, sd + 13);
+    if (r < 0.25) continue;
+    const kind = r < 0.6 ? "tree" : r < 0.8 ? "palm" : r < 0.9 ? "house" : "haystack", c = SPR[kind];
+    list.push({z: k * 6.5 + r2 * 3, X: sd * W * (c.x0 + (c.x1 - c.x0) * r3), img: I[kind], h: c.h * W});
+  }
+  list.sort((a, b) => b.z - a.z);
+  for (const o of list) {
+    const d = o.z - dist; if (d < -2.5 || d > 100) continue;
+    const {s, y} = P(d), asp = o.img.width / o.img.height;
+    const w = o.w || o.h * asp, h = o.w ? o.w / asp : o.h;
+    ctx.globalAlpha = Math.min(1, (95 - d) / 25);
+    ctx.drawImage(o.img, cx + o.X * s - w * s / 2, y - h * s, w * s, h * s);
+  }
+  ctx.globalAlpha = 1;
+}
 function draw() {
   ctx.save();
   if (st === "play") ctx.translate(0, Math.sin(t * 6 * Math.PI) * 3);
   else if (st === "dying") ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
-  if (bgOk) {
+  if (G3) drawWorld3D();
+  else if (bgOk) {
     // endless zoom toward the vanishing point: houses, trees and road rush past the sides
     const sc = Math.max(W / bg.width, H / bg.height), iw = bg.width * sc, ih = bg.height * sc;
     const draw1 = z => {
@@ -360,7 +431,7 @@ function draw() {
     const {s, y} = P(d);
     for (const side of [-1, 1]) emoji(th.sc[(k + n + (side > 0 ? 1 : 0)) % 2], cx + side * W * 0.85 * s, y, W * 0.5 * s);
   }
-  if (st === "play") {   // speed streaks flowing past the sides
+  if (st === "play" && !G3) {   // speed streaks flowing past the sides
     ctx.strokeStyle = "rgba(255,255,255,.25)";
     for (let i = 0; i < 12; i++) {
       const side = i % 2 ? 1 : -1, tx = side > 0 ? W : 0, ty = H * (0.42 + 0.5 * ((i >> 1) / 6));
