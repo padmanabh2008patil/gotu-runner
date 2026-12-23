@@ -254,6 +254,14 @@ function finish(win) {
   $("b2").onclick = () => location.replace(levelsUrl);
 }// ---- drawing ----
 const DD = 12;   // camera distance: bigger = flatter view, objects grow more gently
+// time of day by level (morning, noon, evening, dusk) and a road that bends ahead
+const TIER = level <= 3 ? 0 : level <= 6 ? 1 : level <= 8 ? 2 : 3;
+const TINT = ["#fff3d6", "#ffffff", "#ffd2ad", "#b2a8d8"][TIER];
+const GLOW = [null, null, "255,140,50", "190,120,210"][TIER];
+const CF = 2 * Math.PI / 78, PH1 = level * 1.7 + wi, PH2 = level * 0.9 + wi * 2.3;
+const Cf = Z => 0.65 * Math.sin(Z * CF + PH1) + 0.35 * Math.sin(Z * CF * 2.3 + PH2);
+let c0 = 0;
+const bend = d => G3 ? W * (0.12 + 0.03 * level) * (Cf(dist + d) - c0) : 0;
 const K = 0.05;   // same law as the background zoom, so objects stay glued to the road
 const P = d => { const s = G3 ? 1 / (1 + d / DD) : Math.exp(-K * d); return {s, y: hz + (py - hz) * s}; };
 function emoji(e, x, y, size) {
@@ -276,7 +284,7 @@ function drawCoin(x, y, s, ph) {
 function drawItem(it) {
   const d = it.z - dist;
   if (it.done || d < -3 || d > 130) return;
-  const {s, y} = P(d), x = cx + (it.lane - 1) * W * 0.33 * s;
+  const {s, y} = P(d), x = cx + ((it.lane - 1) * W * 0.33 + bend(d)) * s;
   ctx.globalAlpha = Math.min(1, (100 - d) / 25);
   const sw = it.type === "coin" ? 0.045 : it.type === "jump" ? 0.27 : it.e === "🚲" ? 0.1 : 0.3;
   ctx.fillStyle = "rgba(0,0,0,.32)"; ctx.beginPath();
@@ -346,7 +354,7 @@ function drawWorld3D() {
     const s = (y + STEP / 2 - hz) / (py - hz);
     if (s < 0.03) continue;
     const z = DD * (1 / s - 1) + dist, s2 = (y + STEP * 1.5 - hz) / (py - hz), z2 = DD * (1 / s2 - 1) + dist;
-    const rl = cx - RW * s, rr = cx + RW * s;
+    const bx = bend(DD * (1 / s - 1)) * s, rl = cx + bx - RW * s, rr = cx + bx + RW * s;
     // grass on both sides
     let v = (z2 / TDg) % 1, sy = v * grh, sh = Math.max(1, Math.min(40, (z - z2) / TDg * grh, grh - sy));
     const tw = GW * s;
@@ -386,11 +394,12 @@ function drawWorld3D() {
     const {s, y} = P(d), asp = o.img.width / o.img.height;
     const w = o.w || o.h * asp, h = o.w ? o.w / asp : o.h;
     ctx.globalAlpha = Math.min(1, (95 - d) / 25);
-    ctx.drawImage(o.img, cx + o.X * s - w * s / 2, y - h * s, w * s, h * s);
+    ctx.drawImage(o.img, cx + (o.X + bend(d)) * s - w * s / 2, y - h * s, w * s, h * s);
   }
   ctx.globalAlpha = 1;
 }
 function draw() {
+  c0 = Cf(dist);
   ctx.save();
   if (st === "play" && !G3) ctx.translate(0, Math.sin(t * 6 * Math.PI) * 3);
   else if (st === "dying") ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
@@ -423,7 +432,7 @@ function draw() {
     const d0 = Math.max(-2.8, k * 8 - dist % 8), d1 = k * 8 - dist % 8 + 3;
     if (d1 < -2.8) continue;
     const a = P(d0), b = P(d1); ctx.lineWidth = Math.max(1, W * 0.014 * b.s);
-    for (const o of [-0.165, 0.165]) { ctx.beginPath(); ctx.moveTo(cx + o * W * a.s, a.y); ctx.lineTo(cx + o * W * b.s, b.y); ctx.stroke(); }
+    for (const o of [-0.165, 0.165]) { ctx.beginPath(); ctx.moveTo(cx + (o * W + bend(d0)) * a.s, a.y); ctx.lineTo(cx + (o * W + bend(d1)) * b.s, b.y); ctx.stroke(); }
   }
   // roadside scenery
   const m = dist % 14, n = Math.floor(dist / 14);
@@ -448,6 +457,15 @@ function draw() {
   for (let i = items.length - 1; i >= 0; i--) if (items[i].z - dist >= 0) drawItem(items[i]);
   drawPlayer();
   for (let i = items.length - 1; i >= 0; i--) if (items[i].z - dist < 0) drawItem(items[i]);
+  if (G3) {   // light of the time of day
+    ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = TINT; ctx.fillRect(-20, -20, W + 40, H + 40);
+    ctx.globalCompositeOperation = "source-over";
+    if (GLOW) {
+      const g = ctx.createLinearGradient(0, hz - 70, 0, hz + 90);
+      g.addColorStop(0, "rgba(" + GLOW + ",0)"); g.addColorStop(0.5, "rgba(" + GLOW + ",.35)"); g.addColorStop(1, "rgba(" + GLOW + ",0)");
+      ctx.fillStyle = g; ctx.fillRect(0, hz - 70, W, 160);
+    }
+  }
   ctx.restore();
   if (st === "dying") { ctx.fillStyle = "rgba(255,0,0," + 0.4 * Math.min(1, dieT / 0.8) + ")"; ctx.fillRect(0, 0, W, H); }
   // HUD
