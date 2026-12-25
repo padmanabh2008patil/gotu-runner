@@ -123,12 +123,12 @@ let W, H, cx, hz, py;
 // background photo of the road (world-road.png); falls back to drawn road if missing
 const bg = new Image(); let bgOk = false, G3 = false;
 // pictures for the true scrolling road (only worlds that have them)
-const D3N = th.d3 ? ["ground", "grass", "tree", "palm", "house", "fence", "haystack"] : [];
+const D3N = th.d3 ? ["ground", "grass", "tree", "palm", "house", "fence", "haystack", "wall", "hedge", "farm", "homes", "grove", "stone", "bamboo"] : [];
 const IMG3 = {};
 let pending = 1 + D3N.length;
 const done = () => {
   if (--pending > 0) return;
-  G3 = D3N.length > 0 && bgOk && D3N.every(n => IMG3[n].naturalWidth > 0);
+  G3 = D3N.length > 0 && bgOk && D3N.slice(0, 7).every(n => IMG3[n].naturalWidth > 0);
   resize(); ready();
 };
 bg.onload = () => { bgOk = true; done(); };
@@ -342,6 +342,34 @@ const SPR = { // size (height, as a multiple of screen width) and sideways dista
   tree: {h: 1.25, x0: 1.15, x1: 1.5}, palm: {h: 1.7, x0: 1.15, x1: 1.5},
   house: {h: 0.9, x0: 2.0, x1: 2.5}, haystack: {h: 0.42, x0: 0.95, x1: 1.2}
 };
+// A strip of scenery standing along the road, drawn in perspective slice by slice,
+// so trees and houses slide past instead of just growing bigger.
+// Every length of road (one strip long) picks its own strip, so the scenery keeps changing.
+function drawWall(imgs, key, side, X0, Hw, Lpx, off, mir) {
+  const unit = 1.2 * W / DD, TD = Lpx / unit;
+  const s0 = Math.min(1, (W / 2 + 40) / X0);
+  let d = Math.max(-1, DD * (1 / s0 - 1) - 3), s = 1 / (1 + d / DD), x = cx + (side * X0 + bend(d)) * s;
+  while (d < 100) {
+    const nd = d + Math.min(6, Math.max(0.08, 2.2 * DD / (X0 * s * s)));
+    const ns = 1 / (1 + nd / DD), nx = cx + (side * X0 + bend(nd)) * ns;
+    if (Math.max(x, nx) > -4 && Math.min(x, nx) < W + 4) {
+      const a = Math.min(x, nx), b = Math.max(x, nx);
+      const zz = (dist + d) / TD + off, seg = Math.floor(zz);
+      const img = imgs[Math.floor(hh(seg, key) * imgs.length)], iw = img.width, ih = img.height;
+      let u0 = zz - seg;
+      if (mir) u0 = 1 - u0;
+      const sw0 = Math.max(1, Math.min(0.2, (nd - d) / TD) * iw);
+      let su = mir ? u0 * iw - sw0 : u0 * iw, sw = sw0;
+      if (su < 0) { sw += su; su = 0; }
+      if (su + sw > iw) sw = iw - su;
+      if (sw >= 1) {
+        const h = Hw * s, yb = hz + (py - hz) * s;
+        ctx.drawImage(img, su, 0, sw, ih, a, yb - h, b - a + 1, h);
+      }
+    }
+    d = nd; s = ns; x = nx;
+  }
+}
 function drawWorld3D() {
   const I = IMG3, STEP = 4, RW = W * 0.56, GW = W * 0.6, unit = 1.2 * W / DD;
   const TDr = 2 * RW / unit, TDg = GW / unit, gh = I.ground.height, grw = I.grass.width, grh = I.grass.height;
@@ -373,11 +401,20 @@ function drawWorld3D() {
     ctx.globalAlpha = 1;
     ctx.drawImage(I.ground, 0, sy, I.ground.width, sh, rl, y, 2 * RW * s, STEP + 1);
   }
+  const ok = n => I[n] && I[n].naturalWidth > 0;
+  const BIG = ["farm", "homes", "grove", "wall"].filter(ok).map(n => I[n]);
+  const LOW = ["hedge", "stone", "bamboo"].filter(ok).map(n => I[n]);
+  const hasWall = q.get("walls") !== "0" && BIG.length > 0 && LOW.length > 0;   // add &walls=0 to the address to compare with the old sprites
+  if (hasWall) {
+    for (const sd of [-1, 1]) drawWall(BIG, level * 7 + sd, sd, 1.3 * W, 1.8 * W, 5.07 * W, sd > 0 ? 0 : 0.43, sd < 0);
+    for (const sd of [-1, 1]) drawWall(LOW, level * 11 + sd, sd, 0.66 * W, 0.42 * W, 2.79 * W, sd > 0 ? 0 : 0.5, sd < 0);
+  }
   // haze where the ground meets the sky
   const g = ctx.createLinearGradient(0, hz - 20, 0, hz + 130);
   g.addColorStop(0, "rgba(225,238,215,0)"); g.addColorStop(0.14, "rgba(225,238,215,.85)"); g.addColorStop(1, "rgba(225,238,215,0)");
   ctx.fillStyle = g; ctx.fillRect(0, hz - 20, W, 150);
-  // fences, trees, palms, houses and haystacks along both sides
+  // fences, trees, palms, houses and haystacks along both sides (only when the strips are missing)
+  if (!hasWall) {
   const list = [], f0 = Math.floor((dist - 3) / 2.7), f1 = Math.floor((dist + 100) / 2.7);
   for (let k = f0; k <= f1; k++) for (const sd of [-1, 1])
     list.push({z: k * 2.7, X: sd * 0.66 * W, img: I.fence, w: 0.36 * W});
@@ -397,6 +434,7 @@ function drawWorld3D() {
     ctx.drawImage(o.img, cx + (o.X + bend(d)) * s - w * s / 2, y - h * s, w * s, h * s);
   }
   ctx.globalAlpha = 1;
+  }
 }
 function draw() {
   c0 = Cf(dist);
@@ -484,3 +522,4 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+  
