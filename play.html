@@ -126,18 +126,15 @@ const bg = new Image(); let bgOk = false, G3 = false;
 const D3N = th.d3 ? ["ground", "grass", "tree", "palm", "house", "fence", "haystack", "wall", "hedge", "farm", "homes", "grove", "stone", "bamboo"] : [];
 const IMG3 = {};
 let pending = 1 + D3N.length;
-let dbg = [];
 const done = () => {
   if (--pending > 0) return;
-  const missing = D3N.filter(n => !(IMG3[n].naturalWidth > 0));
-  G3 = D3N.length > 0 && bgOk && !missing.includes("ground") && !missing.includes("grass");
-  if (!G3 && D3N.length) dbg = ["3D road OFF - cannot load:"].concat(bgOk ? [] : [world + "-road.png"], missing.map(n => world + "-" + n + ".png"));
+  G3 = D3N.length > 0 && bgOk && D3N.slice(0, 7).every(n => IMG3[n].naturalWidth > 0);
   resize(); ready();
 };
 bg.onload = () => { bgOk = true; done(); };
 bg.onerror = done;
 bg.src = world + "-road.png";
-D3N.forEach(n => { const i = new Image(); IMG3[n] = i; i.onload = i.onerror = done; i.src = world + "-" + n + ".png?v=12"; });
+D3N.forEach(n => { const i = new Image(); IMG3[n] = i; i.onload = i.onerror = done; i.src = world + "-" + n + ".png"; });
 function resize() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
@@ -417,7 +414,7 @@ function drawWorld3D() {
   g.addColorStop(0, "rgba(225,238,215,0)"); g.addColorStop(0.14, "rgba(225,238,215,.85)"); g.addColorStop(1, "rgba(225,238,215,0)");
   ctx.fillStyle = g; ctx.fillRect(0, hz - 20, W, 150);
   // fences, trees, palms, houses and haystacks along both sides (only when the strips are missing)
-  if (!hasWall && ["fence", "tree", "palm", "house", "haystack"].every(ok)) {
+  if (!hasWall) {
   const list = [], f0 = Math.floor((dist - 3) / 2.7), f1 = Math.floor((dist + 100) / 2.7);
   for (let k = f0; k <= f1; k++) for (const sd of [-1, 1])
     list.push({z: k * 2.7, X: sd * 0.66 * W, img: I.fence, w: 0.36 * W});
@@ -509,10 +506,6 @@ function draw() {
   }
   ctx.restore();
   if (st === "dying") { ctx.fillStyle = "rgba(255,0,0," + 0.4 * Math.min(1, dieT / 0.8) + ")"; ctx.fillRect(0, 0, W, H); }
-  if (dbg.length) {   // tells which pictures could not be loaded
-    ctx.font = "12px sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.lineWidth = 3; ctx.strokeStyle = "#000"; ctx.fillStyle = "#fff";
-    dbg.forEach((line, i) => { const y = H - 8 - (dbg.length - 1 - i) * 15; ctx.strokeText(line, 8, y); ctx.fillText(line, 8, y); });
-  }
   // HUD
   $("lives").textContent = "";
   $("coins").textContent = coins; $("sc").textContent = score();
