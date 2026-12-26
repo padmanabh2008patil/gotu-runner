@@ -37,7 +37,7 @@ stumpData.forEach(([x, y], i) => {
 });
 
 function openLevel(n) {
-  location.href = "play.html?world=" + world + "&level=" + n;
+  location.href = "play.html?world=" + world + "&level=" + n + "&t=" + Date.now();
 }
 
 // ---- EDIT MODE: URL च्या शेवटी &edit=1 जोडा, स्टंप्स ओढून जागा ठरवा ----
