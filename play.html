@@ -123,21 +123,25 @@ let W, H, cx, hz, py;
 // background photo of the road (world-road.png); falls back to drawn road if missing
 const bg = new Image(); let bgOk = false, G3 = false;
 // pictures for the true scrolling road (only worlds that have them)
-const D3N = th.d3 ? ["ground", "grass", "tree", "palm", "house", "fence", "haystack", "wall", "hedge", "farm", "homes", "grove", "stone", "bamboo", "hut", "house2", "cowshed", "banyan", "banana", "hibiscus", "mango", "well", "temple", "cow", "stonewall", "bamboofence", "cane"] : [];
+const VER = 13;   // change this number when pictures are replaced, so phones fetch fresh copies
+const STRIPS = ["wall", "hedge", "farm", "homes", "grove", "stone", "bamboo"];
+const D3N = th.d3 ? ["ground", "grass", "tree", "palm", "house", "fence", "haystack", "hut", "house2", "cowshed", "banyan", "banana", "hibiscus", "mango", "well", "temple", "cow", "stonewall", "bamboofence", "cane"]
+  .concat(q.get("walls") === "1" ? STRIPS : []) : [];
 const IMG3 = {};
 let pending = 1 + D3N.length;
-let dbg = [];
+let dbg = [], info = [];
 const done = () => {
   if (--pending > 0) return;
   const missing = D3N.filter(n => !(IMG3[n].naturalWidth > 0));
   G3 = D3N.length > 0 && bgOk && !missing.includes("ground") && !missing.includes("grass");
   if (!G3 && D3N.length) dbg = ["3D road OFF - cannot load:"].concat(bgOk ? [] : [world + "-road.png"], missing.map(n => world + "-" + n + ".png"));
+  else if (D3N.length) info = ["v" + VER + " - 3D road ON - pictures " + (D3N.length - missing.length) + "/" + D3N.length].concat(missing.length ? ["missing:"] : [], missing.map(n => world + "-" + n + ".png"));
   resize(); ready();
 };
 bg.onload = () => { bgOk = true; done(); };
 bg.onerror = done;
 bg.src = world + "-road.png";
-D3N.forEach(n => { const i = new Image(); IMG3[n] = i; i.onload = i.onerror = done; i.src = world + "-" + n + ".png?v=12"; });
+D3N.forEach(n => { const i = new Image(); IMG3[n] = i; i.onload = i.onerror = done; i.src = world + "-" + n + ".png?v=" + VER; });
 function resize() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
@@ -246,18 +250,16 @@ function finish(win) {
   const b1 = $("b1");
   if (win && level < 10) {
     b1.textContent = "Go to next level ▶";
-    b1.onclick = () => location.replace("play.html?world=" + world + "&level=" + (level + 1) + "&auto=1");
+    b1.onclick = () => location.replace("play.html?world=" + world + "&level=" + (level + 1) + "&auto=1&t=" + Date.now());
   } else if (win) {
     b1.textContent = "World complete!";
     b1.onclick = () => location.replace(levelsUrl);
   } else {
     b1.textContent = "↻ Retry";
-    b1.onclick = () => location.replace("play.html?world=" + world + "&level=" + level + "&auto=1");
+    b1.onclick = () => location.replace("play.html?world=" + world + "&level=" + level + "&auto=1&t=" + Date.now());
   }
   $("b2").onclick = () => location.replace(levelsUrl);
-}
-
-// ---- drawing ----
+}// ---- drawing ----
 const DD = 12;   // camera distance: bigger = flatter view, objects grow more gently
 // time of day by level (morning, noon, evening, dusk) and a road that bends ahead
 const TIER = level <= 3 ? 0 : level <= 6 ? 1 : level <= 8 ? 2 : 3;
@@ -522,9 +524,10 @@ function draw() {
   }
   ctx.restore();
   if (st === "dying") { ctx.fillStyle = "rgba(255,0,0," + 0.4 * Math.min(1, dieT / 0.8) + ")"; ctx.fillRect(0, 0, W, H); }
-  if (dbg.length) {
+  const msg = dbg.length ? dbg : t < 10 ? info : [];
+  if (msg.length) {   // tells which pictures could not be loaded
     ctx.font = "12px sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.lineWidth = 3; ctx.strokeStyle = "#000"; ctx.fillStyle = "#fff";
-    dbg.forEach((line, i) => { const y = H - 8 - (dbg.length - 1 - i) * 15; ctx.strokeText(line, 8, y); ctx.fillText(line, 8, y); });
+    msg.forEach((line, i) => { const y = H - 8 - (msg.length - 1 - i) * 15; ctx.strokeText(line, 8, y); ctx.fillText(line, 8, y); });
   }
   // HUD
   $("lives").textContent = "";
