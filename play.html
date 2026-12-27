@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Adventure Running - Play</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#160b05;font-family:Georgia,serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;top:0;left:0;right:0;padding:10px 10px 0;display:flex;align-items:center;gap:6px;z-index:5}
+#wname{margin-right:auto;font:bold 17px Georgia,serif;color:#ffd84a;padding:7px 10px;border-radius:10px;background:linear-gradient(#9a5a2a,#6e3c18);border:3px solid #4a2208;text-shadow:0 2px 2px #000}
+.pill{display:flex;align-items:center;justify-content:center;gap:5px;min-width:72px;padding:6px 10px;border-radius:14px;background:#0d2a4acc;color:#fff;font-weight:bold;font-size:18px}
+.rb{width:56px;height:56px;border-radius:50%;border:3px solid #7a2c00;background:radial-gradient(circle at 35% 30%,#ffd24a,#ff7a00);color:#fff;font-size:24px;box-shadow:0 4px 8px #0008;text-shadow:0 2px 2px #6a2000}
+.rb:active{transform:scale(.92)}
+#hud .rb{width:46px;height:46px;font-size:18px;border-radius:12px}
+#sub{position:fixed;top:66px;left:12px;right:12px;display:flex;align-items:center;gap:10px;z-index:5;color:#fff;font-size:18px;text-shadow:0 2px 3px #000}
+#pad button{position:fixed;z-index:5;width:68px;height:68px;font-size:30px}
+#bl{left:14px;bottom:18px}#br{left:94px;bottom:18px}#bu{right:14px;bottom:98px}#bd{right:14px;bottom:18px}
+#bar{flex:1;height:14px;border-radius:9px;background:#0006;overflow:hidden;border:2px solid #fff8}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#ff6900,#ffad00,#fff000)}
+.ov{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;text-align:center;background:#000b;text-shadow:0 2px 4px #000;padding:20px}
+.ov h1{font-size:34px}
+.ov p{font-size:20px}
+.btn{padding:14px 34px;font:bold 26px Georgia,serif;color:#251000;border:3px solid #713000;border-radius:18px;background:linear-gradient(#ffb000,#ff6900);box-shadow:0 4px 8px #0008;text-shadow:none}
+.btn:active{transform:scale(.95)}
+.btn.sm{font-size:20px;padding:10px 24px;background:linear-gradient(#f3d9a4,#cf9040)}
+#back{position:absolute;top:12px;left:12px;font-size:28px;padding:4px 16px}
+#hero{font-size:96px}
+#ctl{display:flex;gap:10px}
+.btn.sel{background:linear-gradient(#ffb000,#ff6900);outline:3px solid #fff}
+.hide{display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="wname"></div>
+  <div class="pill">🏆 <span id="sc">0</span></div>
+  <div class="pill">🪙 <span id="coins">0</span></div>
+  <button id="pause" class="rb">❚❚</button>
+</div>
+<div id="sub"><span id="lives"></span><div id="bar"><div id="fill"></div></div></div>
+<div id="pad" class="hide">
+  <button id="bl" class="rb">◀</button><button id="br" class="rb">▶</button>
+  <button id="bu" class="rb">▲</button><button id="bd" class="rb">▼</button>
+</div>
+<div id="pov" class="ov hide">
+  <h1>Paused</h1>
+  <button id="resume" class="btn">▶ Resume</button>
+  <button id="plv" class="btn sm">Levels</button>
+</div>
+
+<div id="intro" class="ov">
+  <button id="back" class="btn sm">←</button>
+  <div id="hero">🏃</div>
+  <h1 id="title"></h1>
+  <p id="goal"></p>
+  <p>Controls</p>
+  <div id="ctl"><button id="c1" class="btn sm">👆 Swipe</button><button id="c2" class="btn sm">🔘 Buttons</button></div>
+  <button id="play" class="btn" disabled>Loading…</button>
+</div>
+
+<div id="end" class="ov hide">
+  <h1 id="etitle"></h1>
+  <p id="etext"></p>
+  <button id="b1" class="btn"></button>
+  <button id="b2" class="btn sm">Levels</button>
+</div>
+
+<script>
+const q = new URLSearchParams(location.search);
+const world = q.get("world") || "village";
+const level = Math.max(1, parseInt(q.get("level") || "1", 10));
+
+const TH = {
+  village:   {n:"Village",  sky:["#7ec8ff","#f1f7d2"], gr:"#6aa84f", rd:"#b5793e", ln:"#d9a46a", sc:["🌳","🏠"], lane:["🐂","🚲"],       jump:"🪵", duck:"🌿", d3:true,
+    img:{"🐂":"village-cart.png","🚲":"village-cycle.png","🪵":"village-log.png"}},
+  city:      {n:"City",     sky:["#4aa3ff","#bfe3ff"], gr:"#8d8d8d", rd:"#3a3a3a", ln:"#ffffff", sc:["🏢","🏬"], lane:["🚗","🏍️","🚌"], jump:"🚧", duck:"🪧"},
+  forest:    {n:"Forest",   sky:["#1d3b2a","#e0a84a"], gr:"#1f4d1f", rd:"#7a4a25", ln:"#9a6a3a", sc:["🌲","🌳"], lane:["🪨","🦌"],       jump:"🪵", duck:"🌿"},
+  mountains: {n:"Mountain", sky:["#6a5acd","#ffa54d"], gr:"#5d7a4a", rd:"#a8723a", ln:"#c99562", sc:["🌲","🏔️"], lane:["🪨","⛄"],       jump:"🕳️", duck:"🧊"}
+};
+const th = TH[world] || TH.village;
+const wi = Math.max(0, Object.keys(TH).indexOf(world));
+
+const TARGET = 200 + level * 80;
+const SPEED = parseFloat(q.get("speed")) || 1;   // 1 = normal; add &speed=1.2 to the address for faster
+const V0 = (11 + wi * 1.5 + level * 0.6) * 0.9 * SPEED;
+
+// seeded random: same level = same obstacles every time
+let seed = (wi + 1) * 1000 + level;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+// ---- level layout ----
+const items = [];
+let z = 40;
+const gap = Math.max(9, 22 - level * 0.9 - wi);
+while (z < 2500) {
+  z += gap * (0.8 + rnd() * 0.6);
+  const r = rnd(), lane = Math.floor(rnd() * 3);
+  let type = r < 0.4 ? "lane" : r < 0.7 ? "jump" : "duck";
+  if (type === "duck") type = "jump";   // duck obstacle returns when its picture is ready
+  const e = type === "lane" ? th.lane[Math.floor(rnd() * th.lane.length)] : th[type];
+  items.push({z, lane, type, e});
+  if (level >= 4 && type === "lane" && rnd() < 0.5)
+    items.push({z, lane: (lane + 1 + (rnd() < 0.5 ? 0 : 1)) % 3, type: "lane", e: th.lane[0]});
+  const cl = Math.floor(rnd() * 3);
+  for (let i = 0; i < 5; i++) items.push({z: z + 6 + i * 2, lane: cl, type: "coin"});
+}
+items.sort((a, b) => a.z - b.z);
+
+// obstacle photos (fall back to emoji until loaded / if missing)
+const IM = {};
+if (th.img) for (const e in th.img) { const i = new Image(); i.onload = () => { IM[e] = i; }; i.src = th.img[e]; }
+function photo(im, x, y, h) { ctx.drawImage(im, x - h * im.width / im.height / 2, y - h, h * im.width / im.height, h); }
+
+// ---- state ----
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let W, H, cx, hz, py;
+// background photo of the road (world-road.png); falls back to drawn road if missing
+const bg = new Image(); let bgOk = false, G3 = false;
+// pictures for the true scrolling road (only worlds that have them)
+const VER = 13;   // change this number when pictures are replaced, so phones fetch fresh copies
+const STRIPS = ["wall", "hedge", "farm", "homes", "grove", "stone", "bamboo"];
+const D3N = th.d3 ? ["ground", "grass", "tree", "palm", "house", "fence", "haystack", "hut", "house2", "cowshed", "banyan", "banana", "hibiscus", "mango", "well", "temple", "cow", "stonewall", "bamboofence", "cane"]
+  .concat(q.get("walls") === "1" ? STRIPS : []) : [];
+const IMG3 = {};
+let pending = 1 + D3N.length + 4;   // +4 = player pictures
+let dbg = [], info = [];
+const done = () => {
+  if (--pending > 0) return;
+  const missing = D3N.filter(n => !(IMG3[n].naturalWidth > 0));
+  G3 = D3N.length > 0 && bgOk && !missing.includes("ground") && !missing.includes("grass");
+  if (!G3 && D3N.length) dbg = ["3D road OFF - cannot load:"].concat(bgOk ? [] : [world + "-road.png"], missing.map(n => world + "-" + n + ".png"));
+  else if (D3N.length) info = ["v" + VER + " - 3D road ON - pictures " + (D3N.length - missing.length) + "/" + D3N.length].concat(missing.length ? ["missing:"] : [], missing.map(n => world + "-" + n + ".png"));
+  resize(); ready();
+};
+bg.onload = () => { bgOk = true; done(); };
+bg.onerror = done;
+bg.src = world + "-road.png";
+D3N.forEach(n => { const i = new Image(); IMG3[n] = i; i.onload = i.onerror = done; i.src = world + "-" + n + ".png?v=" + VER; });
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx = G3 ? W / 2 : bgOk ? W / 2 + (0.478 - 0.5) * H * 0.563 : W / 2;
+  hz = H * (G3 ? 0.30 : bgOk ? 0.227 : 0.33); py = H * 0.86;
+}
+resize(); addEventListener("resize", resize);
+
+let st = "ready", dist = 0, coins = 0, lives = 1, dieT = 0;
+let lane = 1, px = 1, jumpY = 0, vy = 0, slide = 0, inv = 0, t = 0, last = 0;
+
+const $ = id => document.getElementById(id);
+$("title").textContent = th.n + " - Level " + level;
+$("goal").textContent = "Reach " + TARGET + " points";
+$("wname").textContent = th.n.toUpperCase();
+
+function start() { st = "play"; $("intro").classList.add("hide"); }
+const levelsUrl = "levels.html?world=" + world;
+$("play").onclick = start;
+function ready() { $("play").disabled = false; $("play").textContent = "▶ Play"; }
+$("back").onclick = () => location.replace(levelsUrl);
+if (q.get("auto") === "1") start();
+
+// ---- controls ----
+let ctrl = "swipe";
+try { if (localStorage.getItem("ctrl") === "buttons") ctrl = "buttons"; } catch (e) {}
+function setCtrl(c) {
+  ctrl = c;
+  try { localStorage.setItem("ctrl", c); } catch (e) {}
+  $("c1").classList.toggle("sel", c === "swipe");
+  $("c2").classList.toggle("sel", c === "buttons");
+  $("pad").classList.toggle("hide", c !== "buttons");
+}
+$("c1").onclick = () => setCtrl("swipe");
+$("c2").onclick = () => setCtrl("buttons");
+setCtrl(ctrl);
+function jump() { if (jumpY === 0 && vy === 0) vy = H * 1.15; }
+function down() { if (jumpY > 0) vy = -H * 2.2; else slide = 0.7; }
+function move(d) { lane = Math.max(0, Math.min(2, lane + d)); }
+let sx = 0, sy = 0;
+addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive: true});
+addEventListener("touchend", e => {
+  if (st !== "play" || ctrl !== "swipe") return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
+  if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1);
+  else if (dy < 0) jump(); else down();
+});
+addEventListener("keydown", e => {
+  if (st !== "play") return;
+  if (e.key === "ArrowLeft") move(-1);
+  if (e.key === "ArrowRight") move(1);
+  if (e.key === "ArrowUp") jump();
+  if (e.key === "ArrowDown") down();
+});
+
+// on-screen buttons + pause
+const press = (id, f) => {
+  $(id).addEventListener("touchstart", e => { e.preventDefault(); if (st === "play") f(); }, {passive: false});
+  $(id).onclick = () => { if (st === "play") f(); };
+};
+press("bl", () => move(-1)); press("br", () => move(1));
+press("bu", jump); press("bd", down);
+$("pause").onclick = () => { if (st === "play") { st = "pause"; $("pov").classList.remove("hide"); } };
+$("resume").onclick = () => { st = "play"; $("pov").classList.add("hide"); };
+$("plv").onclick = () => location.replace(levelsUrl);
+
+// ---- game logic ----
+function update(dt) {
+  const spd = V0 + Math.min(6, dist / 150);
+  dist += spd * dt;
+  if (jumpY > 0 || vy > 0) { vy -= H * 3.2 * dt; jumpY += vy * dt; if (jumpY <= 0) { jumpY = 0; vy = 0; } }
+  slide = Math.max(0, slide - dt);
+  inv = Math.max(0, inv - dt);
+  px += (lane - px) * Math.min(1, dt * 14);
+  const jh = jumpY / (W * 0.28);
+  for (const it of items) {
+    if (it.done) continue;
+    const d = it.z - dist;
+    if (d < -3) { it.done = 1; continue; }
+    if (d > 1 || Math.abs(px - it.lane) > 0.5) continue;
+    if (it.type === "coin") { if (d > -0.9 && d < 0.9) { it.done = 1; coins++; } continue; }
+    if (Math.abs(d) > 0.9 || inv > 0) continue;
+    const hit = it.type === "lane" || (it.type === "jump" && jh < 0.55) || (it.type === "duck" && slide <= 0);
+    if (hit) { it.done = 1; lives = 0; st = "dying"; dieT = 0.8; return; }
+  }
+  if (score() >= TARGET) finish(true);
+}
+const score = () => Math.floor(dist) + coins * 10;
+
+function finish(win) {
+  st = win ? "win" : "over";
+  try {
+    localStorage.setItem("coins", (+localStorage.getItem("coins") || 0) + coins);
+    localStorage.setItem("score_" + world, (+localStorage.getItem("score_" + world) || 0) + score());
+    if (win) {
+      const k = "unlocked_" + world;
+      if ((+localStorage.getItem(k) || 1) < level + 1) localStorage.setItem(k, Math.min(level + 1, 10));
+    }
+  } catch (e) {}
+  $("end").classList.remove("hide");
+  $("etitle").textContent = win ? "Level complete! 🎉" : "Out! 💥";
+  $("etext").textContent = "Score " + score() + "  ·  Coins +" + coins;
+  const b1 = $("b1");
+  if (win && level < 10) {
+    b1.textContent = "Go to next level ▶";
+    b1.onclick = () => location.replace("play.html?world=" + world + "&level=" + (level + 1) + "&auto=1&t=" + Date.now());
+  } else if (win) {
+    b1.textContent = "World complete!";
+    b1.onclick = () => location.replace(levelsUrl);
+  } else {
+    b1.textContent = "↻ Retry";
+    b1.onclick = () => location.replace("play.html?world=" + world + "&level=" + level + "&auto=1&t=" + Date.now());
+  }
+  $("b2").onclick = () => location.replace(levelsUrl);
+}
+
+// ---- drawing ----
+const DD = 12;   // camera distance: bigger = flatter view, objects grow more gently
+// time of day by level (morning, noon, evening, dusk) and a road that bends ahead
+const TIER = level <= 3 ? 0 : level <= 6 ? 1 : level <= 8 ? 2 : 3;
+const TINT = ["#fff3d6", "#ffffff", "#ffd2ad", "#b2a8d8"][TIER];
+const GLOW = [null, null, "255,140,50", "190,120,210"][TIER];
+const CF = 2 * Math.PI / 78, PH1 = level * 1.7 + wi, PH2 = level * 0.9 + wi * 2.3;
+const Cf = Z => 0.65 * Math.sin(Z * CF + PH1) + 0.35 * Math.sin(Z * CF * 2.3 + PH2);
+let c0 = 0;
+const bend = d => G3 && q.get("bend") === "1" ? W * (0.12 + 0.03 * level) * (Cf(dist + d) - c0) : 0;
+const K = 0.05;   // same law as the background zoom, so objects stay glued to the road
+const P = d => { const s = G3 ? 1 / (1 + d / DD) : Math.exp(-K * d); return {s, y: hz + (py - hz) * s}; };
+function emoji(e, x, y, size) {
+  ctx.font = size + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+  ctx.fillText(e, x, y);
+}
+function drawCoin(x, y, s, ph) {
+  const r = W * 0.055 * s, cy = y - W * 0.1 * s - Math.sin(t * 4 + ph) * r * 0.15;
+  const sx = Math.max(0.28, Math.abs(Math.cos(t * 4 + ph)));
+  ctx.save(); ctx.translate(x, cy); ctx.scale(sx, 1);
+  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+  g.addColorStop(0, "#fff3a0"); g.addColorStop(0.6, "#ffc800"); g.addColorStop(1, "#d98a00");
+  ctx.fillStyle = g; ctx.strokeStyle = "#9a5a00"; ctx.lineWidth = Math.max(1, r * 0.14);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#ffe45c"; ctx.strokeStyle = "#c47a00"; ctx.lineWidth = Math.max(1, r * 0.08);
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.28 : r * 0.6; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+}
+function drawItem(it) {
+  const d = it.z - dist;
+  if (it.done || d < -3 || d > 130) return;
+  const {s, y} = P(d), x = cx + ((it.lane - 1) * W * 0.33 + bend(d)) * s;
+  ctx.globalAlpha = Math.min(1, (100 - d) / 25);
+  const sw = it.type === "coin" ? 0.045 : it.type === "jump" ? 0.27 : it.e === "🚲" ? 0.1 : 0.3;
+  ctx.fillStyle = "rgba(0,0,0,.32)"; ctx.beginPath();
+  ctx.ellipse(x, y + W * 0.005 * s, W * sw * s, W * sw * 0.2 * s, 0, 0, 7); ctx.fill();
+  if (it.type === "coin") {
+    drawCoin(x, y, s, it.z);
+  } else if (it.type === "lane") {
+    const im = IM[it.e];
+    if (im) photo(im, x, y, W * (it.e === "🚲" ? 0.85 : 0.7) * s); else emoji(it.e, x, y, W * 0.4 * s);
+  } else if (it.type === "jump") {
+    const im = IM[it.e];
+    if (im) photo(im, x, y, W * 0.2 * s); else emoji(it.e, x, y, W * 0.32 * s);
+  }
+  else emoji(it.e, x, y - W * 0.26 * s, W * 0.34 * s);
+  ctx.globalAlpha = 1;
+}
+const pimg = new Image(); let pOk = false;
+pimg.onload = () => { pOk = true; done(); }; pimg.onerror = done;
+pimg.src = "player-run1.png";
+// real run cycle: left foot back, middle, right foot back, middle
+const RUN = ["player-runL.png", "player-runM.png", "player-runR.png"].map(src => {
+  const i = new Image(); i.onload = () => { pOk = true; done(); }; i.onerror = done; i.src = src; return i;
+});
+function drawPlayer() {
+  if (inv > 0 && Math.floor(t * 14) % 2) return;
+  if (pOk) {
+    const air = jumpY > 0, sq = slide > 0 && !air ? 0.6 : 1;
+    const ok = RUN.every(i => i.complete && i.naturalWidth > 0);
+    const step = Math.floor(t * 10) % 4;
+    const fr = ok ? (air ? RUN[1] : RUN[[0, 1, 2, 1][step]]) : pimg;
+    const h = H * 0.28, w = h * fr.width / fr.height, x = cx + (px - 1) * W * 0.33;
+    ctx.fillStyle = "#0004"; ctx.beginPath(); ctx.ellipse(x, py + 4, w * 0.4, h * 0.04, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(x, py - jumpY);
+    const fl = !ok && !air && Math.floor(t * 6) % 2;       // fallback: mirrored single pose
+    if (!ok && !air) ctx.rotate((fl ? -1 : 1) * 0.045);
+    ctx.scale(fl ? -1 : 1, sq);
+    const bob = air ? 0 : ok ? (step % 2 ? h * 0.025 : 0) : Math.abs(Math.sin(t * 6 * Math.PI)) * h * 0.055;
+    ctx.drawImage(fr, -w / 2, -h - bob, w, h);
+    ctx.restore();
+    return;
+  }
+  const x = cx + (px - 1) * W * 0.33, u = W * 0.28, sw = Math.sin(t * 16) * u * 0.1;
+  ctx.fillStyle = "#0004"; ctx.beginPath(); ctx.ellipse(x, py + 4, u * 0.32, u * 0.1, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(x, py - jumpY);
+  if (slide > 0 && jumpY === 0) ctx.scale(1, 0.55);
+  ctx.fillStyle = "#2b2b3a";
+  ctx.fillRect(-u * 0.17 + sw, -u * 0.42, u * 0.13, u * 0.42);
+  ctx.fillRect(u * 0.04 - sw, -u * 0.42, u * 0.13, u * 0.42);
+  ctx.fillStyle = "#f4f4f4"; ctx.beginPath(); ctx.roundRect(-u * 0.2, -u * 0.84, u * 0.4, u * 0.46, u * 0.08); ctx.fill();
+  ctx.fillStyle = "#3a2418"; ctx.beginPath(); ctx.arc(0, -u * 0.98, u * 0.17, 0, 7); ctx.fill();
+  ctx.restore();
+}
+const hh = (n, k) => { const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+const SPR = { // height (x screen width), sideways distance range, how often it appears
+  tree: {h: 1.25, x0: 1.15, x1: 1.5, w: 3}, palm: {h: 1.7, x0: 1.15, x1: 1.5, w: 2},
+  mango: {h: 1.3, x0: 1.15, x1: 1.5, w: 2}, banana: {h: 0.8, x0: 1.0, x1: 1.35, w: 2},
+  hibiscus: {h: 0.5, x0: 0.85, x1: 1.1, w: 2}, haystack: {h: 0.42, x0: 0.95, x1: 1.2, w: 1},
+  cow: {h: 0.38, x0: 0.85, x1: 1.2, w: 1}, cane: {h: 0.55, x0: 1.3, x1: 1.65, w: 2.5}, well: {h: 0.55, x0: 0.9, x1: 1.2, w: 0.5},
+  house: {h: 0.9, x0: 2.0, x1: 2.5, w: 1}, hut: {h: 0.7, x0: 1.9, x1: 2.4, w: 1},
+  house2: {h: 1.1, x0: 2.1, x1: 2.6, w: 1}, cowshed: {h: 0.6, x0: 1.9, x1: 2.4, w: 0.7},
+  banyan: {h: 1.5, x0: 1.8, x1: 2.4, w: 0.7}, temple: {h: 0.95, x0: 2.0, x1: 2.5, w: 0.4}
+};
+// A strip of scenery standing along the road, drawn in perspective slice by slice,
+// so trees and houses slide past instead of just growing bigger.
+// Every length of road (one strip long) picks its own strip, so the scenery keeps changing.
+function drawWall(imgs, key, side, X0, Hw, Lpx, off, mir) {
+  const unit = 1.2 * W / DD, TD = Lpx / unit;
+  const s0 = Math.min(1, (W / 2 + 40) / X0);
+  let d = Math.max(-1, DD * (1 / s0 - 1) - 3), s = 1 / (1 + d / DD), x = cx + (side * X0 + bend(d)) * s;
+  while (d < 100) {
+    const nd = d + Math.min(6, Math.max(0.08, 2.2 * DD / (X0 * s * s)));
+    const ns = 1 / (1 + nd / DD), nx = cx + (side * X0 + bend(nd)) * ns;
+    if (Math.max(x, nx) > -4 && Math.min(x, nx) < W + 4) {
+      const a = Math.min(x, nx), b = Math.max(x, nx);
+      const zz = (dist + d) / TD + off, seg = Math.floor(zz);
+      const img = imgs[Math.floor(hh(seg, key) * imgs.length)], iw = img.width, ih = img.height;
+      let u0 = zz - seg;
+      if (mir) u0 = 1 - u0;
+      const sw0 = Math.max(1, Math.min(0.2, (nd - d) / TD) * iw);
+      let su = mir ? u0 * iw - sw0 : u0 * iw, sw = sw0;
+      if (su < 0) { sw += su; su = 0; }
+      if (su + sw > iw) sw = iw - su;
+      if (sw >= 1) {
+        const h = Hw * s, yb = hz + (py - hz) * s;
+        ctx.drawImage(img, su, 0, sw, ih, a, yb - h, b - a + 1, h);
+      }
+    }
+    d = nd; s = ns; x = nx;
+  }
+}
+function drawWorld3D() {
+  const I = IMG3, STEP = 4, RW = W * 0.56, GW = W * 0.6, unit = 1.2 * W / DD;
+  const TDr = 2 * RW / unit, TDg = GW / unit, gh = I.ground.height, grw = I.grass.width, grh = I.grass.height;
+  // sky + far horizon: top strip of the road photo
+  const srcH = bg.height * 0.235, sc = Math.max(W / bg.width, hz / srcH), dw = bg.width * sc, dh = srcH * sc;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, hz + 1); ctx.clip();
+  ctx.drawImage(bg, 0, 0, bg.width, srcH, (W - dw) / 2, hz - dh, dw, dh); ctx.restore();
+  // ground, one thin strip per screen row, scrolled with real perspective
+  for (let y = Math.floor(hz); y < H + 6; y += STEP) {
+    const s = (y + STEP / 2 - hz) / (py - hz);
+    if (s < 0.03) continue;
+    const z = DD * (1 / s - 1) + dist, s2 = (y + STEP * 1.5 - hz) / (py - hz), z2 = DD * (1 / s2 - 1) + dist;
+    const bx = bend(DD * (1 / s - 1)) * s, rl = cx + bx - RW * s, rr = cx + bx + RW * s;
+    // grass on both sides
+    let v = (z2 / TDg) % 1, sy = v * grh, sh = Math.max(1, Math.min(40, (z - z2) / TDg * grh, grh - sy));
+    const tw = GW * s;
+    for (const [xa, xb] of [[0, rl + 2], [rr - 2, W]]) {
+      if (xb <= xa) continue;
+      if (tw < 16) { ctx.fillStyle = "#4d9b2f"; ctx.fillRect(xa, y, xb - xa, STEP + 1); continue; }
+      for (let x = cx + Math.floor((xa - cx) / tw) * tw; x < xb; x += tw) {
+        const a = Math.max(xa, x), b = Math.min(xb, x + tw);
+        if (b > a) ctx.drawImage(I.grass, (a - x) / tw * grw, sy, (b - a) / tw * grw, sh, a, y, b - a, STEP + 1);
+      }
+    }
+    // dirt road
+    v = (z2 / TDr) % 1; sy = v * gh; sh = Math.max(1, Math.min(40, (z - z2) / TDr * gh, gh - sy));
+    ctx.globalAlpha = 0.45;
+    ctx.drawImage(I.ground, 0, sy, I.ground.width, sh, rl - RW * 0.05 * s, y, 2 * RW * s + RW * 0.1 * s, STEP + 1);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(I.ground, 0, sy, I.ground.width, sh, rl, y, 2 * RW * s, STEP + 1);
+  }
+  const ok = n => I[n] && I[n].naturalWidth > 0;
+  const BIG = ["farm", "homes", "grove", "wall"].filter(ok).map(n => I[n]);
+  const LOW = ["hedge", "stone", "bamboo"].filter(ok).map(n => I[n]);
+  const hasWall = q.get("walls") === "1" && BIG.length > 0 && LOW.length > 0;   // &walls=1 switches to the strip scenery
+  if (hasWall) {
+    for (const sd of [-1, 1]) drawWall(BIG, level * 7 + sd, sd, 1.3 * W, 1.8 * W, 5.07 * W, sd > 0 ? 0 : 0.43, sd < 0);
+    for (const sd of [-1, 1]) drawWall(LOW, level * 11 + sd, sd, 0.66 * W, 0.42 * W, 2.79 * W, sd > 0 ? 0 : 0.5, sd < 0);
+  }
+  // haze where the ground meets the sky
+  const g = ctx.createLinearGradient(0, hz - 20, 0, hz + 130);
+  g.addColorStop(0, "rgba(225,238,215,0)"); g.addColorStop(0.14, "rgba(225,238,215,.85)"); g.addColorStop(1, "rgba(225,238,215,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, hz - 20, W, 150);
+  // fences, trees, palms, houses and haystacks along both sides (only when the strips are missing)
+  if (!hasWall && ["fence", "stonewall", "bamboofence"].some(ok) && Object.keys(SPR).some(ok)) {
+  const list = [], f0 = Math.floor((dist - 3) / 2.7), f1 = Math.floor((dist + 100) / 2.7);
+  const lows = ["fence", "stonewall", "bamboofence"].filter(ok);
+  for (let k = f0; k <= f1; k++) for (const sd of [-1, 1]) {
+    const kind = lows[Math.floor(hh(Math.floor(k / 10), level + 5 + sd) * lows.length)];
+    list.push({z: k * 2.7, X: sd * 0.66 * W, img: I[kind], w: (kind === "stonewall" ? 0.5 : 0.36) * W});
+  }
+  const kinds = Object.keys(SPR).filter(ok), tw = kinds.reduce((a, n) => a + SPR[n].w, 0);
+  const o0 = Math.floor((dist - 6) / 6.5), o1 = Math.floor((dist + 100) / 6.5);
+  for (let k = o0; k <= o1; k++) for (const sd of [-1, 1]) {
+    const L = level * 17, r = hh(k, sd + 2 + L), r2 = hh(k, sd + 7 + L), r3 = hh(k, sd + 13 + L), r4 = hh(k, sd + 29 + L);
+    if (r < 0.2) continue;
+    let f = r4 * tw, kind = kinds[0];
+    for (const n of kinds) { f -= SPR[n].w; if (f <= 0) { kind = n; break; } }
+    const c = SPR[kind];
+    list.push({z: k * 6.5 + r2 * 3, X: sd * W * (c.x0 + (c.x1 - c.x0) * r3), img: I[kind], h: c.h * W});
+  }
+  list.sort((a, b) => b.z - a.z);
+  for (const o of list) {
+    const d = o.z - dist; if (d < -2.5 || d > 100) continue;
+    const {s, y} = P(d), asp = o.img.width / o.img.height;
+    const w = o.w || o.h * asp, h = o.w ? o.w / asp : o.h;
+    ctx.globalAlpha = Math.min(1, (95 - d) / 25);
+    ctx.drawImage(o.img, cx + (o.X + bend(d)) * s - w * s / 2, y - h * s, w * s, h * s);
+  }
+  ctx.globalAlpha = 1;
+  }
+}
+function draw() {
+  c0 = Cf(dist);
+  ctx.save();
+  if (st === "play" && !G3) ctx.translate(0, Math.sin(t * 6 * Math.PI) * 3);
+  else if (st === "dying") ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
+  if (G3) drawWorld3D();
+  else if (bgOk) {
+    // endless zoom toward the vanishing point: houses, trees and road rush past the sides
+    const sc = Math.max(W / bg.width, H / bg.height), iw = bg.width * sc, ih = bg.height * sc;
+    const draw1 = z => {
+      ctx.save(); ctx.translate(cx, hz); ctx.scale(z, z); ctx.translate(-cx, -hz);
+      ctx.drawImage(bg, (W - iw) / 2 - 4, -8, iw + 8, ih + 16); ctx.restore();
+    };
+    const L = 5.5, RANGE = Math.exp(K * L), ph = (dist % L) / L, pb = (ph + 0.5) % 1;
+    draw1(Math.pow(RANGE, ph));
+    const e = x => x * x * (3 - 2 * x), sm = (lo, hi, v) => e(Math.min(1, Math.max(0, (v - lo) / (hi - lo))));
+    ctx.globalAlpha = sm(0, 0.2, pb) * (1 - sm(0.8, 1, pb));
+    draw1(Math.pow(RANGE, pb));
+    ctx.globalAlpha = 1;
+  } else {
+    const g = ctx.createLinearGradient(0, 0, 0, hz);
+    g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz);
+    ctx.fillStyle = th.gr; ctx.fillRect(0, hz, W, H - hz);
+    const half = W * 0.55 * (H - hz) / (py - hz);
+    ctx.fillStyle = th.rd; ctx.beginPath();
+    ctx.moveTo(cx, hz); ctx.lineTo(cx + half, H); ctx.lineTo(cx - half, H); ctx.fill();
+  }
+  // lane lines
+  ctx.strokeStyle = bgOk ? "rgba(255,255,255,.3)" : th.ln; ctx.lineCap = "butt";
+  for (let k = 0; k < 15; k++) {
+    const d0 = Math.max(-2.8, k * 8 - dist % 8), d1 = k * 8 - dist % 8 + 3;
+    if (d1 < -2.8) continue;
+    const a = P(d0), b = P(d1); ctx.lineWidth = Math.max(1, W * 0.014 * b.s);
+    for (const o of [-0.165, 0.165]) { ctx.beginPath(); ctx.moveTo(cx + (o * W + bend(d0)) * a.s, a.y); ctx.lineTo(cx + (o * W + bend(d1)) * b.s, b.y); ctx.stroke(); }
+  }
+  // roadside scenery
+  const m = dist % 14, n = Math.floor(dist / 14);
+  if (!bgOk) for (let k = 9; k >= 0; k--) {
+    const d = k * 14 - m; if (d < -3) continue;
+    const {s, y} = P(d);
+    for (const side of [-1, 1]) emoji(th.sc[(k + n + (side > 0 ? 1 : 0)) % 2], cx + side * W * 0.85 * s, y, W * 0.5 * s);
+  }
+  if (st === "play" && !G3) {   // speed streaks flowing past the sides
+    ctx.strokeStyle = "rgba(255,255,255,.25)";
+    for (let i = 0; i < 12; i++) {
+      const side = i % 2 ? 1 : -1, tx = side > 0 ? W : 0, ty = H * (0.42 + 0.5 * ((i >> 1) / 6));
+      const p0 = Math.pow((dist * 0.05 + i * 0.173) % 1, 1.8), p1 = Math.min(1, p0 + 0.16);
+      ctx.lineWidth = 1 + 3 * p0;
+      ctx.beginPath();
+      ctx.moveTo(cx + (tx - cx) * p0, hz + (ty - hz) * p0);
+      ctx.lineTo(cx + (tx - cx) * p1, hz + (ty - hz) * p1);
+      ctx.stroke();
+    }
+  }
+  // obstacles / coins behind the player, then player, then those already passed
+  for (let i = items.length - 1; i >= 0; i--) if (items[i].z - dist >= 0) drawItem(items[i]);
+  drawPlayer();
+  for (let i = items.length - 1; i >= 0; i--) if (items[i].z - dist < 0) drawItem(items[i]);
+  if (G3) {   // light of the time of day
+    ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = TINT; ctx.fillRect(-20, -20, W + 40, H + 40);
+    ctx.globalCompositeOperation = "source-over";
+    if (GLOW) {
+      const g = ctx.createLinearGradient(0, hz - 70, 0, hz + 90);
+      g.addColorStop(0, "rgba(" + GLOW + ",0)"); g.addColorStop(0.5, "rgba(" + GLOW + ",.35)"); g.addColorStop(1, "rgba(" + GLOW + ",0)");
+      ctx.fillStyle = g; ctx.fillRect(0, hz - 70, W, 160);
+    }
+  }
+  ctx.restore();
+  if (st === "dying") { ctx.fillStyle = "rgba(255,0,0," + 0.4 * Math.min(1, dieT / 0.8) + ")"; ctx.fillRect(0, 0, W, H); }
+  const msg = dbg.length ? dbg : t < 10 ? info : [];
+  if (msg.length) {
+    ctx.font = "12px sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.lineWidth = 3; ctx.strokeStyle = "#000"; ctx.fillStyle = "#fff";
+    msg.forEach((line, i) => { const y = H - 8 - (msg.length - 1 - i) * 15; ctx.strokeText(line, 8, y); ctx.fillText(line, 8, y); });
+  }
+  // HUD
+  $("lives").textContent = "";
+  $("coins").textContent = coins; $("sc").textContent = score();
+  $("fill").style.width = Math.min(100, score() / TARGET * 100) + "%";
+}
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; t += dt;
+  if (st === "play") update(dt);
+  else if (st === "dying") { dieT -= dt; if (dieT <= 0) finish(false); }
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
