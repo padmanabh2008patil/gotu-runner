@@ -27,7 +27,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 .btn.sm{font-size:20px;padding:10px 24px;background:linear-gradient(#f3d9a4,#cf9040)}
 #back{position:absolute;top:12px;left:12px;font-size:28px;padding:4px 16px}
 #hero{font-size:96px}
-#ctl{display:flex;gap:10px}
+#ctl,#spd{display:flex;gap:10px}
 .btn.sel{background:linear-gradient(#ffb000,#ff6900);outline:3px solid #fff}
 .hide{display:none}
 </style>
@@ -59,6 +59,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
   <p id="goal"></p>
   <p>Controls</p>
   <div id="ctl"><button id="c1" class="btn sm">👆 Swipe</button><button id="c2" class="btn sm">🔘 Buttons</button></div>
+  <p>Speed</p>
+  <div id="spd"><button id="s1" class="btn sm">🐢 Slow</button><button id="s2" class="btn sm">🏃 Normal</button><button id="s3" class="btn sm">🚀 Fast</button></div>
   <button id="play" class="btn" disabled>Loading…</button>
 </div>
 
@@ -85,8 +87,9 @@ const th = TH[world] || TH.village;
 const wi = Math.max(0, Object.keys(TH).indexOf(world));
 
 const TARGET = 200 + level * 80;
-const SPEED = parseFloat(q.get("speed")) || 1;   // 1 = normal; add &speed=1.2 to the address for faster
-const V0 = (11 + wi * 1.5 + level * 0.6) * 0.9 * SPEED;
+const SPEED = parseFloat(q.get("speed")) || 1;   // optional: &speed=1.2 in the address
+const V0 = 11 + wi * 1.5 + level * 0.6;
+const SPEEDS = [0.8, 1, 1.3];   // Slow, Normal, Fast (chosen on the start screen)
 
 // seeded random: same level = same obstacles every time
 let seed = (wi + 1) * 1000 + level;
@@ -181,6 +184,15 @@ function setCtrl(c) {
 $("c1").onclick = () => setCtrl("swipe");
 $("c2").onclick = () => setCtrl("buttons");
 setCtrl(ctrl);
+let spdSel = 1;
+try { const v = localStorage.getItem("spd"); if (v !== null && SPEEDS[+v]) spdSel = +v; } catch (e) {}
+function setSpd(i) {
+  spdSel = i;
+  try { localStorage.setItem("spd", i); } catch (e) {}
+  ["s1", "s2", "s3"].forEach((id, k) => $(id).classList.toggle("sel", k === i));
+}
+$("s1").onclick = () => setSpd(0); $("s2").onclick = () => setSpd(1); $("s3").onclick = () => setSpd(2);
+setSpd(spdSel);
 function jump() { if (jumpY === 0 && vy === 0) vy = H * 1.15; }
 function down() { if (jumpY > 0) vy = -H * 2.2; else slide = 0.7; }
 function move(d) { lane = Math.max(0, Math.min(2, lane + d)); }
@@ -214,7 +226,7 @@ $("plv").onclick = () => location.replace(levelsUrl);
 
 // ---- game logic ----
 function update(dt) {
-  const spd = V0 + Math.min(6, dist / 150);
+  const spd = V0 * SPEEDS[spdSel] * SPEED + Math.min(6, dist / 150);
   dist += spd * dt;
   if (jumpY > 0 || vy > 0) { vy -= H * 3.2 * dt; jumpY += vy * dt; if (jumpY <= 0) { jumpY = 0; vy = 0; } }
   slide = Math.max(0, slide - dt);
@@ -260,9 +272,7 @@ function finish(win) {
     b1.onclick = () => location.replace("play.html?world=" + world + "&level=" + level + "&auto=1&t=" + Date.now());
   }
   $("b2").onclick = () => location.replace(levelsUrl);
-}
-
-// ---- drawing ----
+}// ---- drawing ----
 const DD = 12;   // camera distance: bigger = flatter view, objects grow more gently
 // time of day by level (morning, noon, evening, dusk) and a road that bends ahead
 const TIER = level <= 3 ? 0 : level <= 6 ? 1 : level <= 8 ? 2 : 3;
@@ -528,7 +538,7 @@ function draw() {
   ctx.restore();
   if (st === "dying") { ctx.fillStyle = "rgba(255,0,0," + 0.4 * Math.min(1, dieT / 0.8) + ")"; ctx.fillRect(0, 0, W, H); }
   const msg = dbg.length ? dbg : t < 10 ? info : [];
-  if (msg.length) {
+  if (msg.length) {   // tells which pictures could not be loaded
     ctx.font = "12px sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.lineWidth = 3; ctx.strokeStyle = "#000"; ctx.fillStyle = "#fff";
     msg.forEach((line, i) => { const y = H - 8 - (msg.length - 1 - i) * 15; ctx.strokeText(line, 8, y); ctx.fillText(line, 8, y); });
   }
