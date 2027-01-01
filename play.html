@@ -123,7 +123,7 @@ let W, H, cx, hz, py;
 // background photo of the road (world-road.png); falls back to drawn road if missing
 const bg = new Image(); let bgOk = false, G3 = false;
 // pictures for the true scrolling road (only worlds that have them)
-const VER = 14;   // change this number when pictures are replaced, so phones fetch fresh copies
+const VER = 16;   // change this number when pictures are replaced, so phones fetch fresh copies
 const STRIPS = ["wall", "hedge", "farm", "homes", "grove", "stone", "bamboo"];
 const D3N = th.d3 ? ["ground", "grass", "tree", "palm", "house", "fence", "haystack", "hut", "house2", "cowshed", "banyan", "banana", "hibiscus", "mango", "well", "temple", "cow", "stonewall", "bamboofence", "cane"]
   .concat(q.get("walls") === "1" ? STRIPS : []) : [];
@@ -148,7 +148,7 @@ function resize() {
   cv.width = W * dpr; cv.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx = G3 ? W / 2 : bgOk ? W / 2 + (0.478 - 0.5) * H * 0.563 : W / 2;
-  hz = H * (G3 ? 0.30 : bgOk ? 0.227 : 0.33); py = H * 0.86;
+  hz = H * (G3 ? 0.235 : bgOk ? 0.227 : 0.33); py = H * 0.86;
 }
 resize(); addEventListener("resize", resize);
 
@@ -293,7 +293,7 @@ function drawCoin(x, y, s, ph) {
 function drawItem(it) {
   const d = it.z - dist;
   if (it.done || d < -3 || d > 130) return;
-  const {s, y} = P(d), x = cx + ((it.lane - 1) * W * 0.33 + bend(d)) * s;
+  const {s, y} = P(d), x = cx + ((it.lane - 1) * W * 0.38 + bend(d)) * s;
   ctx.globalAlpha = Math.min(1, (100 - d) / 25);
   const sw = it.type === "coin" ? 0.045 : it.type === "jump" ? 0.27 : it.e === "🚲" ? 0.1 : 0.3;
   ctx.fillStyle = "rgba(0,0,0,.32)"; ctx.beginPath();
@@ -324,7 +324,7 @@ function drawPlayer() {
     const ok = RUN.every(i => i.complete && i.naturalWidth > 0);
     const step = Math.floor(t * 10) % 4;
     const fr = ok ? (air ? RUN[1] : RUN[[0, 1, 2, 1][step]]) : pimg;
-    const h = H * 0.28, w = h * fr.width / fr.height, x = cx + (px - 1) * W * 0.33;
+    const h = H * 0.28, w = h * fr.width / fr.height, x = cx + (px - 1) * W * 0.38;
     ctx.fillStyle = "#0004"; ctx.beginPath(); ctx.ellipse(x, py + 4, w * 0.4, h * 0.04, 0, 0, 7); ctx.fill();
     ctx.save(); ctx.translate(x, py - jumpY);
     const fl = !ok && !air && Math.floor(t * 6) % 2;       // fallback: mirrored single pose
@@ -335,7 +335,7 @@ function drawPlayer() {
     ctx.restore();
     return;
   }
-  const x = cx + (px - 1) * W * 0.33, u = W * 0.28, sw = Math.sin(t * 16) * u * 0.1;
+  const x = cx + (px - 1) * W * 0.38, u = W * 0.28, sw = Math.sin(t * 16) * u * 0.1;
   ctx.fillStyle = "#0004"; ctx.beginPath(); ctx.ellipse(x, py + 4, u * 0.32, u * 0.1, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(x, py - jumpY);
   if (slide > 0 && jumpY === 0) ctx.scale(1, 0.55);
@@ -347,18 +347,21 @@ function drawPlayer() {
   ctx.restore();
 }
 const hh = (n, k) => { const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
-const SPR = { // h = height (x screen width); x0..x1 = sideways distance from the road; tx0..tx1 = closer range when it is the theme of a stretch
-  tree: {h: 1.25, x0: 1.15, x1: 1.5, w: 3}, palm: {h: 1.7, x0: 1.15, x1: 1.5, w: 2},
-  house: {h: 0.9, x0: 2.0, x1: 2.5, w: 1}, haystack: {h: 0.42, x0: 1.0, x1: 1.25, w: 1},
-  hut: {h: 0.7, x0: 1.9, x1: 2.4, tx0: 1.35, tx1: 1.7}, house2: {h: 1.1, x0: 2.1, x1: 2.6, tx0: 1.5, tx1: 1.9},
-  cowshed: {h: 0.6, x0: 1.9, x1: 2.4, tx0: 1.4, tx1: 1.8}, banyan: {h: 1.5, x0: 1.8, x1: 2.4, tx0: 1.4, tx1: 1.9},
-  temple: {h: 0.95, x0: 2.0, x1: 2.5, tx0: 1.5, tx1: 1.9}, mango: {h: 1.3, x0: 1.15, x1: 1.5},
-  banana: {h: 0.8, x0: 1.1, x1: 1.4}, hibiscus: {h: 0.5, x0: 1.05, x1: 1.3},
-  cow: {h: 0.38, x0: 1.05, x1: 1.35}, well: {h: 0.55, x0: 1.05, x1: 1.35}, cane: {h: 0.55, x0: 1.3, x1: 1.65}
+const SPR = { // h = height (x screen width), x0..x1 = sideways distance from the road centre, p = how often it appears in its own stretch
+  tree: {h: 1.25, x0: 1.7, x1: 2.1, w: 3}, palm: {h: 1.7, x0: 1.7, x1: 2.1, w: 2},
+  house: {h: 0.9, x0: 2.3, x1: 2.8, w: 1}, haystack: {h: 0.42, x0: 1.5, x1: 1.8, w: 1},
+  temple: {h: 0.95, x0: 1.95, x1: 2.35, p: 0.3}, cowshed: {h: 0.6, x0: 1.9, x1: 2.3, p: 0.35},
+  well: {h: 0.55, x0: 1.5, x1: 1.85, p: 0.5}, house2: {h: 1.1, x0: 1.8, x1: 2.2, p: 0.35},
+  hut: {h: 0.7, x0: 1.75, x1: 2.1, p: 0.45}, banyan: {h: 1.5, x0: 2.4, x1: 2.9, p: 0.3},
+  mango: {h: 1.3, x0: 2.1, x1: 2.5, p: 0.4}, banana: {h: 0.8, x0: 1.55, x1: 1.85, p: 0.6},
+  hibiscus: {h: 0.5, x0: 1.5, x1: 1.75, p: 0.65}, cow: {h: 0.38, x0: 1.45, x1: 1.8, p: 0.6},
+  cane: {h: 0.55, x0: 1.7, x1: 2.1, p: 0.8}
 };
-const BASE = ["tree", "palm", "house", "haystack"];   // the original roadside scenery
-const THEMES = ["hut", "house2", "cowshed", "banyan", "banana", "hibiscus", "mango", "well", "temple", "cow", "cane", "bamboofence"];
-const SEC = 100;   // length of one stretch of road
+const SIZE = 1.3;   // all roadside things a bit bigger
+const BASE = ["tree", "palm", "house", "haystack"];   // the scenery at the start of every level
+// after the start: one thing after another, always in this order (each level starts at a different place in the list)
+const THEMES = ["temple", "cowshed", "well", "house2", "hut", "banyan", "mango", "banana", "hibiscus", "cow", "cane", "bamboofence"];
+const SEC = 80;   // length of one stretch of road
 // A strip of scenery standing along the road, drawn in perspective slice by slice,
 // so trees and houses slide past instead of just growing bigger.
 // Every length of road (one strip long) picks its own strip, so the scenery keeps changing.
@@ -388,8 +391,8 @@ function drawWall(imgs, key, side, X0, Hw, Lpx, off, mir) {
   }
 }
 function drawWorld3D() {
-  const I = IMG3, STEP = 4, RW = W * 0.56, GW = W * 0.6, unit = 1.2 * W / DD;
-  const TDr = 2 * RW / unit, TDg = GW / unit, gh = I.ground.height, grw = I.grass.width, grh = I.grass.height;
+  const I = IMG3, STEP = 4, RW = W * 1.2, GW = W * 0.6, unit = 1.2 * W / DD;   // RW = half width of the big road
+  const TDr = RW / unit, TDg = GW / unit, gh = I.ground.height, grw = I.grass.width, grh = I.grass.height;
   // sky + far horizon: top strip of the road photo
   const srcH = bg.height * 0.235, sc = Math.max(W / bg.width, hz / srcH), dw = bg.width * sc, dh = srcH * sc;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, hz + 1); ctx.clip();
@@ -414,9 +417,10 @@ function drawWorld3D() {
     // dirt road
     v = (z2 / TDr) % 1; sy = v * gh; sh = Math.max(1, Math.min(40, (z - z2) / TDr * gh, gh - sy));
     ctx.globalAlpha = 0.45;
-    ctx.drawImage(I.ground, 0, sy, I.ground.width, sh, rl - RW * 0.05 * s, y, 2 * RW * s + RW * 0.1 * s, STEP + 1);
+    ctx.drawImage(I.ground, 0, sy, I.ground.width, sh, rl - RW * 0.03 * s, y, 2 * RW * s + RW * 0.06 * s, STEP + 1);
     ctx.globalAlpha = 1;
-    ctx.drawImage(I.ground, 0, sy, I.ground.width, sh, rl, y, 2 * RW * s, STEP + 1);
+    ctx.drawImage(I.ground, 0, sy, I.ground.width, sh, rl, y, RW * s + 1, STEP + 1);        // two tiles side by side
+    ctx.drawImage(I.ground, 0, sy, I.ground.width, sh, rl + RW * s, y, RW * s, STEP + 1);
   }
   const ok = n => I[n] && I[n].naturalWidth > 0;
   const BIG = ["farm", "homes", "grove", "wall"].filter(ok).map(n => I[n]);
@@ -435,23 +439,48 @@ function drawWorld3D() {
   const list = [], f0 = Math.floor((dist - 3) / 2.7), f1 = Math.floor((dist + 100) / 2.7);
   const themes = THEMES.filter(ok), base = BASE.filter(ok);
   // first stretch = the original scenery; every later stretch has one theme from the new pictures
-  const themeOf = sec => sec > 0 && themes.length ? themes[Math.floor(hh(sec, level * 3 + 7) * themes.length)] : null;
+  const off = (level * 5) % Math.max(1, themes.length);
+  const themeOf = sec => sec > 0 && themes.length ? themes[(sec - 1 + off) % themes.length] : null;
   const pickBase = v => { let f = v * base.reduce((a, n) => a + SPR[n].w, 0); for (const n of base) { f -= SPR[n].w; if (f <= 0) return n; } return base[0]; };
   for (let k = f0; k <= f1; k++) for (const sd of [-1, 1]) {
     const kind = themeOf(Math.floor(k * 2.7 / SEC)) === "bamboofence" && ok("bamboofence") ? "bamboofence" : ok("fence") ? "fence" : "bamboofence";
-    list.push({z: k * 2.7, X: sd * 0.76 * W, img: I[kind], w: 0.36 * W});
+    list.push({z: k * 2.7, X: sd * 1.35 * W, img: I[kind], w: 0.47 * W});
   }
+  // Roadside landmarks: after the original starting scenery, show one clear
+  // village landmark after another in a fixed order for each level.
+  const sequence = ["temple", "cowshed", "well", "house2", "hut", "banyan", "mango", "banana", "hibiscus", "cow"];
+  const seqOffset = (level - 1) % sequence.length;
+  const segmentLength = 42; // distance between landmark scenes
+  const firstLandmark = 34;
+  const firstIndex = Math.max(0, Math.floor((dist - firstLandmark) / segmentLength) - 1);
+  const lastIndex = Math.floor((dist + 105 - firstLandmark) / segmentLength) + 1;
+
+  // Keep the familiar trees, palms, houses and haystacks around the road.
   const o0 = Math.floor((dist - 6) / 6.5), o1 = Math.floor((dist + 100) / 6.5);
   for (let k = o0; k <= o1; k++) for (const sd of [-1, 1]) {
-    const L = level * 17, r = hh(k, sd + 2 + L), r2 = hh(k, sd + 7 + L), r3 = hh(k, sd + 13 + L), r4 = hh(k, sd + 29 + L);
-    const z = k * 6.5 + r2 * 3, th2 = themeOf(Math.floor(z / SEC));
-    let kind, closer = false;
-    if (!th2) { if (r < 0.2 || !base.length) continue; kind = pickBase(r4); }
-    else if (th2 === "bamboofence") { if (r < 0.45 || !base.length) continue; kind = pickBase(r4); }
-    else if (r >= 0.1 && r4 < 0.6) { kind = th2; closer = true; }
-    else { if (r < 0.5 || !base.length) continue; kind = pickBase(r3); }
-    const c = SPR[kind], a0 = closer && c.tx0 ? c.tx0 : c.x0, a1 = closer && c.tx1 ? c.tx1 : c.x1;
-    list.push({z, X: sd * W * (a0 + (a1 - a0) * r3), img: I[kind], h: c.h * W});
+    const r = hh(k, sd + 2 + level * 17);
+    const r2 = hh(k, sd + 7 + level * 17);
+    const z = k * 6.5 + r2 * 3;
+    if (r < 0.38) continue;
+    const kind = pickBase(hh(k, sd + 29 + level * 17));
+    const c = SPR[kind];
+    list.push({z, X: sd * W * (c.x0 + (c.x1 - c.x0) * r), img: I[kind], h: c.h * W * SIZE});
+  }
+
+  // One landmark at a time, alternating road sides so every item is visible.
+  for (let k = firstIndex; k <= lastIndex; k++) {
+    const z = firstLandmark + k * segmentLength;
+    const kind = sequence[(k + seqOffset) % sequence.length];
+    if (!ok(kind)) continue;
+    const c = SPR[kind];
+    const side = (k % 2 === 0) ? -1 : 1;
+    const sideJitter = hh(k, level + 91) * 0.16;
+    list.push({
+      z,
+      X: side * W * (c.x1 + 0.12 + sideJitter),
+      img: I[kind],
+      h: c.h * W * SIZE * 1.18
+    });
   }
   list.sort((a, b) => b.z - a.z);
   for (const o of list) {
@@ -498,7 +527,7 @@ function draw() {
     const d0 = Math.max(-2.8, k * 8 - dist % 8), d1 = k * 8 - dist % 8 + 3;
     if (d1 < -2.8) continue;
     const a = P(d0), b = P(d1); ctx.lineWidth = Math.max(1, W * 0.014 * b.s);
-    for (const o of [-0.165, 0.165]) { ctx.beginPath(); ctx.moveTo(cx + (o * W + bend(d0)) * a.s, a.y); ctx.lineTo(cx + (o * W + bend(d1)) * b.s, b.y); ctx.stroke(); }
+    for (const o of [-0.19, 0.19]) { ctx.beginPath(); ctx.moveTo(cx + (o * W + bend(d0)) * a.s, a.y); ctx.lineTo(cx + (o * W + bend(d1)) * b.s, b.y); ctx.stroke(); }
   }
   // roadside scenery
   const m = dist % 14, n = Math.floor(dist / 14);
